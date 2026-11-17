@@ -44,7 +44,11 @@ img.px,canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--card2);padding:2px 8px;font-size:12px;
   box-shadow:0 -2px 0 0 var(--ink),0 2px 0 0 var(--ink),-2px 0 0 0 var(--ink),2px 0 0 0 var(--ink);margin:2px 3px}
 .ico{width:20px;height:20px;vertical-align:middle;flex:none;object-fit:contain}
-.ico.lg{width:30px;height:30px}.ico.xl{width:40px;height:40px}
+.ico.lg{width:30px;height:30px}
+.ico.aff-ico{width:15px;height:13px;margin-top:-3px}
+.stat.aff-gold b{color:#B8860B;text-shadow:0 0 6px rgba(247,201,72,.7)}
+.aff-lb{font-size:11px;opacity:.75;font-weight:400;white-space:nowrap}
+@media (max-width:420px){.aff-max{display:none}}   /* 좁은 화면: '/ 100'은 빼고 단계 이름만 */.ico.xl{width:40px;height:40px}
 .input{width:100%;background:#FFFDF4;border:0;padding:8px 10px;outline:none;
   box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 0 3px 0 0 rgba(66,47,18,.1);margin:3px}
 .input:focus{background:#fff}
@@ -634,6 +638,16 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 const INK='#422F12';
 /* 패치노트 — 새 업데이트는 맨 위에 추가해요 (날짜: YYYY-MM-DD) */
 const PATCH_NOTES=[
+  {date:'2026-11-17',title:'호감도 시스템',sections:[
+    ['🆕 새 기능',[
+      '호감도가 1~100으로 바뀌었어요. 예전에 100을 넘었던 쥐는 100이 돼요.',
+      '1~30 서먹서먹: 손을 잘 안 타서 누르면 슬쩍 피하고, 들어 올리면 자주 버둥거려요.',
+      '31~60 친해짐: 호기심이 많아져서 자주 서서 킁킁거리고, 손 위에서도 얌전해요.',
+      '61~100 사랑해요: 주인님께 다가와 기대고, 치대는 말을 자주 해요.',
+      '호감도 100이 되면 하트가 💛 황금 하트로 바뀌어요.',
+      '너무 자주 누르거나 들어 올리면 괴롭힘으로 느껴서 호감도가 1 깎여요.',
+    ]],
+  ]},
   {date:'2026-11-14',title:'멋찍이 모자',sections:[
     ['🆕 새 기능',[
       '상점 > 🎀 꾸미기에 파란 캡 모자 「멋찍이 모자」(호박씨 1개)가 생겼어요. 사과용 사과와 함께 쓰면 사과가 모자 위에 올라가요.',
@@ -726,7 +740,7 @@ const PATCH_NOTES=[
 ];
 const PATCH_SEEN_KEY='jwi-patch-seen';
 /* 배포 버전: 배포할 때마다 version.json과 같은 값으로 올려요. 다르면 '새 버전' 안내를 띄워요 */
-const APP_VERSION='202611131835';
+const APP_VERSION='202611170136';
 const SAVE_KEY='jwi-kiugi-proto-v1';
 const OWNER_GENDERS=['남성','여성','비공개'];
 const MOUSE_GENDERS=['수컷','암컷'];
@@ -908,7 +922,9 @@ const MT_STATE={
   dirty:['몸이 근질근질해...','털이 뭉쳤어... 씻고 싶다...','나한테서 모험 냄새가 나...'],
   stressed:['오늘은 혼자 있고 싶어...','조금 지쳤어... 쉬게 해 줘...','자꾸 신경이 곤두서...'],
   joy:['오늘 정말 행복한 하루야!','이대로 시간이 멈췄으면!'],
-  love:['{o} 님이 세상에서 제일 좋아.','{o} 님 없으면 못 살아...'],
+  love:['{o} 님이 세상에서 제일 좋아.','{o} 님 없으면 못 살아...','{o} 님 손바닥이 내 자리야.','{o} 님 냄새 맡으면 마음이 놓여.','{o} 님이 안 보이면 자꾸 찾게 돼.'],
+  shy:['저 손... 아직은 좀 무서워.','{o} 님은 어떤 사람일까...?','멀리서 지켜보는 게 편해.','갑자기 들어 올리면 깜짝 놀란단 말이야...'],
+  curious:['{o} 님은 오늘 뭘 하실까?','저 손에서 맛있는 냄새가 나!','{o} 님 손 위도 나쁘지 않네.','케이지 밖엔 뭐가 있을까? 궁금해!'],
   stuffed:['배가 빵빵해... 굴러갈 것 같아...','더는 못 먹어... 아마도...'],
   annoyed:['만져 주는 건 좋은데... 너무 많이는 싫어!','털이 다 헝클어졌잖아!','잠깐 쉬었다가 다시 해 줘요...'],
 };
@@ -957,7 +973,7 @@ function mouseThought(ctx,{annoyed=false}={}){
   if(st.clean<30)conds.push('dirty');
   if(st.stress>=70)conds.push('stressed');
   if(st.happy>=90)conds.push('joy');
-  if(st.aff>=100)conds.push('love');
+  {const t=affTier(st.aff);conds.push(t==='love'?'love':t==='shy'?'shy':'curious')}   // 호감도 단계
   if((ctx==='feed'||ctx==='snack')&&st.full>=95)conds.push('stuffed');
   let key,pool;
   if(annoyed){key='st:annoyed';pool=MT_STATE.annoyed}
@@ -1259,6 +1275,7 @@ const ICONS={
   sparkle:{p:{y:'#F7C948',w:'#FFFFFF',o:'#F2A93B'},d:["...o...","...y...","..oyo..","oyywyyo","..oyo..","...y...","...o..."]},
   note:{p:{w:'#FFFDF4',p:'#F4A9B8'},d:[".kkkkkkkk.",".kwwwwwwk.",".kwkkkkwk.",".kwwwwwwk.",".kwkkkkwk.",".kwwwwwwk.",".kwkkwppk.",".kwwwwppk.",".kkkkkkkk.",".........."]},
   heart:{p:{p:'#F28FA6',w:'#FFFFFF'},d:[".kk.kk.","kppkppk","kwppppk",".kpppk.","..kpk..","...k..."]},
+  heartGold:{p:{y:'#F7C948',o:'#E0A526',w:'#FFF6C8'},d:[".kk.kk.","kyykyyk","kwyyyok",".kyyok.","..kok..","...k..."]},   // 호감도 100: 황금 하트
   flag:{p:{p:'#F4A9B8',g:'#9FD18B'},d:["..k.......","..kkkkk...","..kpppppk.","..kpppppk.","..kkkkkk..","..k.......","..k.......",".kkk......","gggggggggg",".........."]},
   shop:{p:{p:'#F4A9B8',w:'#FFFFFF',y:'#F6E3A1',b:'#A9CBEF'},d:["kkkkkkkkkk","kpwpwpwpwk","kpwpwpwpwk",".kkkkkkkk.",".kyyyyyyk.",".kykkkkyk.",".kykbbkyk.",".kykbbkyk.",".kkkkkkkk.",".........."]},
   bag:{p:{b:'#E6B98A',B:'#C99868'},d:["...kkkk...","..k....k..","..k....k..",".kkkkkkkk.","kbbbbbbbbk","kbbbkkbbbk","kbbbkkbbbk","kBBBBBBBBk",".kkkkkkkk.",".........."]},
@@ -1294,7 +1311,7 @@ let S=null, view='home';
 const PER=['mouse','stats','born','fav','thought','thoughtCtx','thoughtOpen','thoughtAt','adv'];
 function bindCur(o){PER.forEach(k=>Object.defineProperty(o,k,{get(){return o.mice[o.sel][k]},set(v){o.mice[o.sel][k]=v},enumerable:false,configurable:true}));return o}
 function newMouse(mouse){
-  return{mouse,stats:{weight:25,full:60,clean:80,happy:60,stress:20,aff:0},born:Date.now(),fav:pick(FAVS),
+  return{mouse,stats:{weight:25,full:60,clean:80,happy:60,stress:20,aff:AFF_START},born:Date.now(),fav:pick(FAVS),
     thought:pick(MT_IDLE),thoughtCtx:'idle',thoughtOpen:false,thoughtAt:0,adv:null};
 }
 const newCageId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);   // 케이지 고유 번호 (쿠폰 등)
@@ -1310,7 +1327,9 @@ const READS_PER_DAY=5;
 const readsMax=()=>READS_PER_DAY+S.reads.bonus;
 const readsLeft=()=>{rollDay();return Math.max(0,readsMax()-S.reads.used)};
 const ageDays=(mm=S.mice[S.sel])=>Math.floor((Date.now()-mm.born)/864e5)+1;
-function addStat(k,v){const max=k==='aff'?999:100;S.stats[k]=clamp(Math.round((S.stats[k]+v)*10)/10,STAT_MIN[k]||0,max)}
+function addStat(k,v){
+  if(k==='aff'){const b=S.stats.aff;S.stats.aff=clamp(Math.round((b+v)*10)/10,AFF_MIN,AFF_MAX);affChanged(S.mouse.name,b,S.stats.aff);return}
+  S.stats[k]=clamp(Math.round((S.stats[k]+v)*10)/10,STAT_MIN[k]||0,100)}
 /* 시간이 지나면 줄어드는 스탯 (1칸 = 10) — 청결도: 1시간에 1칸 · 포만감: 2시간에 3칸(최소 1칸까지만) · 행복: 2시간에 1칸
    쥐마다 decayAt(마지막 계산 시각)을 저장해 두고, 게임을 꺼 둔 시간만큼도 다시 들어오면 한꺼번에 줄어요. 모험 중에는 멈춰요 */
 const DECAY_PER_HOUR={clean:10,full:15,happy:5};
@@ -1452,7 +1471,7 @@ function renderAll(){
     return`<div class="stat${low?' low':''}"><span class="lb">${lb}</span><div class="bar">${Array.from({length:10},(_,i)=>`<i style="${i<n?'background:'+col:''}"></i>`).join('')}</div><span class="v">${v}</span></div>`;
   }).join('')+
   `<div class="stat num"><span class="lb">무게</span><b>${r1(st.weight)}g</b></div>`+
-  `<div class="stat num"><span class="lb">호감도</span><b>♥ ${Math.round(st.aff)}<span class="muted" style="font-size:11px"> / 999</span></b></div>`;
+  `<div class="stat num aff-${affTier(st.aff)}${Math.round(st.aff)>=AFF_MAX?' aff-gold':''}"><span class="lb">호감도</span><b>${ico(affHeart(st.aff),'aff-ico')} ${Math.round(st.aff)}<span class="muted aff-max" style="font-size:11px"> / ${AFF_MAX}</span> <small class="aff-lb">${AFF_LABEL[affTier(st.aff)]}</small></b></div>`;
   // 속마음
   const left=readsLeft();
   const t=$('#thought');
@@ -1549,12 +1568,16 @@ function startHold(cx,cy){
   clearTimeout(r.animT);r.anim={face:null,until:0};
   r.inner.classList.remove('walking','jump','happy','boing','shake','rise','tussle');rollReset(r,true);
   Object.assign(r,{state:'held',moving:false,after:null,goal:null,faceAs:null,standUntil:0,sniffUntil:Date.now()+1100,twitch:false,
-    holdMode:Math.random()<.5?'calm':'kick',pose:'hold'});
+    holdMode:Math.random()<({shy:.8,friend:.3,love:.1})[affTier(S.mice[r.i].stats.aff)]?'kick':'calm',pose:'hold'});   // 서먹할수록 자주 버둥
   r.inner.classList.add(r.holdMode==='kick'?'hold-kick':'hold-calm');
   r.el.classList.add('held');document.body.classList.add('grabbing');
   if(r.i!==S.sel){S.sel=r.i;save();renderAll()}
   moveHold(cx,cy);
-  const line=pick(r.holdMode==='kick'?HOLD_KICK:HOLD_CALM);squeak(line,r.i);squeakSound(line);
+  if(bugMouse(r.i,3)){const l=pick(SQ_ANNOY);squeak(l,r.i);squeakSound(l);return}   // 너무 자주 들면 호감도 -1
+  const t=affTier(S.mice[r.i].stats.aff);
+  const line=pick(r.holdMode==='kick'?(t==='shy'&&Math.random()<.6?HOLD_SHY:HOLD_KICK):(Math.random()<.6?(t==='love'?HOLD_LOVE:t==='friend'?HOLD_FRIEND:HOLD_CALM):HOLD_CALM));
+  squeak(line,r.i);squeakSound(line);
+  if(t==='love'&&r.holdMode==='calm')setTimeout(()=>{if(r.state==='held')particles('heart',2,r.i)},400);
 }
 function moveHold(cx,cy){
   const d=DRAG;if(!d||!d.on)return;const r=d.r;
@@ -1712,6 +1735,17 @@ function pickNext(r){
   const now=Date.now(),sc=pxScale;
   if(homeIdx().length>=2&&!INT&&now>nextInter&&Math.random()<.45&&startInteraction())return;
   let x=Math.random();
+  const tier=affTier(S.mice[r.i]?.stats.aff??AFF_START);
+  if(now>(r.talkAt||0)&&!INT){   // 혼잣말: 사랑이면 자주 치대는 말, 친해지면 궁금한 말, 서먹하면 가끔 조심스러운 말
+    const pr={love:.16,friend:.08,shy:.04}[tier];
+    if(Math.random()<pr&&r.sq.classList.contains('hidden')){r.talkAt=now+25000+Math.random()*20000;
+      const l=pick(tier==='love'?SQ_LOVE:tier==='friend'?SQ_CURIOUS:SQ_SHY);squeak(l,r.i);if(tier==='love')particles('heart',1,r.i)}
+  }
+  if(tier==='love'&&Math.random()<.12){   // 사랑: 화면 앞(주인님 쪽)으로 다가와서 기대요
+    walkTo(r,clamp(r.x+(Math.random()-.5)*40*sc,4,maxX(r)),0,{});r.after={dir:r.dir,ms:2500+Math.random()*2500,face:'happy'};return}
+  if(tier==='friend'&&Math.random()<.15)x=.84+Math.random()*.15;   // 친해짐: 호기심 많아서 자주 서서 킁킁
+  if(tier==='shy'&&Math.random()<.15){   // 서먹: 케이지 안쪽 구석으로
+    walkTo(r,clamp(r.x+(Math.random()-.5)*30*sc,4,maxX(r)),G.D*(.75+Math.random()*.25),{});r.after={dir:r.dir,ms:3000+Math.random()*3000};return}
   if(r.lastKind==='rest'&&Math.random()<.75)x=.1+Math.random()*.4;   // 오래 쉬었거나 서 있었으면 대개 다음엔 이동
   r.lastKind=x<.5?'move':x<.68?'pause':'rest';
   if(G.doll&&x<.07){                                  // 애착 인형 곁으로 가서 쉬기
@@ -1916,7 +1950,7 @@ function particles(kind,n=5,i=S.sel,at){
   for(let k=0;k<n;k++){
     const emo=kind==='anger';   // 빠직: 💢 이모지 그대로
     const p=document.createElement(emo?'span':'img');p.className=emo?'pt pt-emo':'px pt';
-    let icon='heart',sz=18+Math.random()*9;
+    let icon=(i!=null&&!at&&S.mice[i]&&Math.round(S.mice[i].stats.aff)>=AFF_MAX)?'heartGold':'heart',sz=18+Math.random()*9;
     if(kind==='bubble'){icon=Math.random()<.5?'bubS':'bubL';sz=icon==='bubS'?(10+Math.random()*7):(16+Math.random()*12)}
     else if(kind==='crumb'||kind==='seed'){icon='seed';sz=kind==='crumb'?11:20}
     else if(kind==='music'){icon='music';sz=15}
@@ -1940,6 +1974,39 @@ function bathFx(i=S.sel){
   setTimeout(()=>drawSprite(r),4700);
 }
 
+/* ---------- 호감도 (1~100) ----------
+   1~30 서먹: 손을 잘 안 타고 자주 버둥 · 31~60 친해짐: 호기심 많고 손을 받아들임 · 61~100 사랑: 주인에게 치대요 · 100은 황금 하트 */
+const AFF_MIN=1,AFF_MAX=100,AFF_START=10;
+const affTier=a=>a>=61?'love':a>=31?'friend':'shy';
+const AFF_LABEL={shy:'서먹서먹',friend:'친해짐',love:'사랑해요'};
+const affHeart=a=>Math.round(a)>=AFF_MAX?'heartGold':'heart';
+const SQ_SHY=['찍...! (누, 누구세요?)','찍! (깜짝이야)','...찍. (아직 좀 낯설어요)','찌익? (조심조심...)','찍... (만지지 마요...)','찍!? (손이다...!)'];
+const SQ_CURIOUS=['찍? (그거 뭐예요?)','킁킁... 찍? (주인님 냄새)','찍찍! (손 따뜻해요)','찍? (오늘은 뭐 해요?)','찍~ (손 냄새 맡아도 돼요?)','찍찍? (저기 뭐 있어요?)'];
+const SQ_LOVE=['찍찍♡ (주인님 최고!)','찌잉~ (더 쓰다듬어 줘요)','찍찍! (어디 가요? 같이 가요!)','찍~♡ (주인님 손 좋아)','쮜잉~ (나만 봐요)','찍찍찍♡ (오늘도 사랑해요)','찌잉... (안아 줘요)','찍♡ (주인님 냄새 좋아)'];
+const HOLD_SHY=['찌이익! (낯선 손이에요!)','찍찍찍! (무서워요!)','찍!! (내려 주세요오)'];
+const HOLD_FRIEND=['찍~ (손 위 괜찮아요)','찍? (저기 구경 가요?)','찍찍. (높은 데 재밌다)'];
+const HOLD_LOVE=['찍~♡ (주인님 손 최고)','찌잉~ (계속 안고 있어요)','찍찍♡ (따뜻해요)'];
+/* 너무 자주 누르고 들어 올리면(괴롭히면) 호감도 -1: 10초 안에 누르기 1점 · 들기 3점이 10점을 넘으면 */
+const BUG_WIN=10000,BUG_LIMIT=10;
+function bugMouse(i,pts){
+  const r=RT[i];if(!r||!S.mice[i])return false;const now=Date.now();
+  r.bug=(r.bug||[]).filter(b=>now-b.t<BUG_WIN);r.bug.push({t:now,p:pts});
+  if(r.bug.reduce((a,b)=>a+b.p,0)<BUG_LIMIT)return false;
+  r.bug=[];const st=S.mice[i].stats,nm=S.mice[i].mouse.name;
+  st.aff=clamp(Math.round((st.aff-1)*10)/10,AFF_MIN,AFF_MAX);
+  toast(`💔 ${nm} 호감도 -1 (너무 자주 괴롭혔어요)`);
+  setTimeout(()=>{if(RT[i])particles('anger',2,i)},150);save();renderAll();
+  return true;
+}
+/* 호감도가 바뀌면 단계가 올라갔는지 알려 줘요 */
+function affChanged(nm,before,after){
+  if(Math.round(after)>=AFF_MAX&&Math.round(before)<AFF_MAX){toast(`💛 ${nm}${jo(nm,'이')} 주인님을 세상에서 제일 사랑해요! (황금 하트)`);return}
+  const tb=affTier(before),ta=affTier(after);if(tb===ta)return;
+  if(ta==='friend'&&tb==='shy')toast(`♥ ${nm}${jo(nm,'과')} 조금 친해졌어요! 이제 손을 받아들여요`);
+  else if(ta==='love')toast(`♥ ${nm}${jo(nm,'이')} 주인님을 사랑하게 됐어요!`);
+  else if(ta==='shy')toast(`💔 ${nm}${jo(nm,'과')} 다시 서먹해졌어요...`);
+}
+
 /* ---------- 쥐 클릭 반응: 찍찍 말풍선 ---------- */
 const SQ_BASE=['찍!','찍찍!','찍찍찍!','찌익?','쮝!','찍...?','찌이이익~','찍찍 ♪','찍? 찍찍!','쮸뀩!','찍찍찍찍!!','...찍.','찍! 찍!','찌직?','찍찍~ 찍!','찍(갸웃)','찍찍? (뭐예요?)','찍! (안녕하세요)'];
 const SQ_ANNOY=['찌이익!! (그만 만져요!)','찍!!! (간지러워요!)','찍찍찍찍찍!!!','쮝!! (흥!)'];
@@ -1950,7 +2017,7 @@ function squeakContext(){
   if(st.clean<35)c.push('찍찍! (씻고 싶어요)');
   if(st.stress>=60)c.push('찌직! (예민해요)');
   if(st.happy>=85)c.push('찍찍찍~♪ (신나요!)');
-  if(st.aff>=30)c.push('찍찍♡','찍~ (주인님 좋아요)');
+  {const t=affTier(st.aff);if(t==='love')c.push(...SQ_LOVE);else if(t==='friend')c.push(...SQ_CURIOUS);else c.push(...SQ_SHY)}
   if(S.doll)c.push(fill('찍찍! ({d은} 내 친구예요)'));
   if(S.mice.length>1){if(relOf()==='dislike')c.push(fill('쮜익! ({p} 저리 가!)'),fill('찍... ({p} 또 왔어?)'));else c.push(fill('찍찍! ({p} 어디 갔지?)'),fill('찍~ ({p이랑} 놀래요)'))}
   return c;
@@ -1959,8 +2026,16 @@ function poke(i=S.sel){
   if(!S||!S.mice[i]||S.mice[i].adv)return;
   S.sel=i;
   const now=Date.now();pokeTimes=pokeTimes.filter(t=>now-t<2500);pokeTimes.push(now);
-  let line,type,face=null;
-  if(pokeTimes.length>=6){line=pick(SQ_ANNOY);type='shake';face='tired';pokeTimes=[]}
+  let line,type,face=null;const tier=affTier(S.mice[i].stats.aff);
+  const bugged=bugMouse(i,1);
+  if(bugged||pokeTimes.length>=6){line=pick(SQ_ANNOY);type='shake';face='tired';pokeTimes=[]}
+  else if(tier==='shy'&&Math.random()<.4){   // 서먹: 손을 피해 살짝 도망가요
+    line=pick(SQ_SHY);type='boing';
+    const r=RT[i];if(r&&r.state!=='held'&&!(INT&&(INT.a===i||INT.b===i))){
+      setTimeout(()=>{if(r.state==='idle'||r.state==='stand'){r.pose='lie';const d=Math.random()<.5?-1:1;walkTo(r,clamp(r.x+d*(14+Math.random()*16)*pxScale,4,maxX(r)),clamp(r.y+G.D*.3,0,G.D),{fast:true})}},450)}
+  }
+  else if(tier==='love'&&Math.random()<.45){line=pick(SQ_LOVE);type=pick(['happy','boing'])}   // 사랑: 치대는 말
+  else if(tier==='friend'&&Math.random()<.3){line=pick(SQ_CURIOUS);type=pick(['boing','jump'])}   // 친해짐: 궁금한 게 많아요
   else{
     const r=Math.random(),ctx=squeakContext();
     if(r<.3&&ctx.length)line=pick(ctx);
@@ -1975,7 +2050,7 @@ function poke(i=S.sel){
   if(type!=='shake'&&Math.random()<.3)ownerTalk('pet');
   questProgress('pet');
   save();renderAll();
-  if(type!=='shake')particles(Math.random()<.5?'music':'heart',Math.random()<.5?1:2,i);
+  if(type!=='shake')particles(tier==='love'?'heart':Math.random()<.5?'music':'heart',Math.random()<.5?1:2,i);
   squeakSound(line);
 }
 /* 말풍선이 케이지 밖으로 잘리지 않게 좌우 위치 맞추기 */
@@ -2724,7 +2799,7 @@ function useItem(id,n=1){
   if(id==='mounjiro'&&n<1)n=1;   // 12g에서도 한 개는 예전처럼 쓸 수 있게
   invAdd(id,-n);
   const x=n>1?` ×${n}`:'';
-  if(id==='pea'){addStat('aff',5*n);toast(`완두콩${x} 냠냠! 호감도 +${5*n} (♥ ${Math.round(S.stats.aff)})`);afterUse('happy','heart','pea')}
+  if(id==='pea'){addStat('aff',5*n);toast(`완두콩${x} 냠냠! 호감도 +${5*n} (${Math.round(S.stats.aff)>=AFF_MAX?'💛':'♥'} ${Math.round(S.stats.aff)}/${AFF_MAX})`);afterUse('happy','heart','pea')}
   else if(id==='mounjiro'){const before=S.stats.weight;S.stats.weight=r1(Math.max(12,S.stats.weight-2*n));toast(`${ITEMS.mounjiro.name}${x}: 무게 ${r1(before)}g → ${S.stats.weight}g`);afterUse('jump','sparkle','mounjiro')}
   else if(id==='potion'){rollDay();S.reads.bonus+=n;toast(`🧪 속마음 읽기 ${n}회 충전! (${readsLeft()}/${READS_PER_DAY})`);afterUse('happy','bubble',null)}   // 물약은 지금 속마음을 그대로 둬요
   ownerTalk('item');
@@ -2953,7 +3028,7 @@ function renderProf(){
         <dt>털 색상</dt><dd><span class="sw" style="display:inline-block;width:14px;height:14px;background:${m.color};vertical-align:middle"></span> ${m.color}</dd>
         <dt>성격</dt><dd>${esc(m.personality)} <span class="muted" style="font-size:12px">— ${MOUSE_P[m.personality]}</span></dd>
         <dt>나이</dt><dd>D+${ageDays(mm)}</dd>
-        <dt>무게 · 호감도</dt><dd>${r1(st.weight)}g · ♥ ${Math.round(st.aff)}</dd>
+        <dt>무게 · 호감도</dt><dd>${r1(st.weight)}g · ${ico(affHeart(st.aff),'aff-ico')} ${Math.round(st.aff)} <span class="muted" style="font-size:12px">(${AFF_LABEL[affTier(st.aff)]})</span></dd>
         ${i>0?`<dt>${esc(S.mice[0].mouse.name)}${jo(S.mice[0].mouse.name,'과')}</dt><dd>${relOf()==='dislike'?'싫어! 💢':'좋아! ♥'}</dd>`:''}
       </dl></div></div>`}).join('')+
   (S.doll?`<div class="section pbox"><h3>🧸 애착 인형</h3><dl class="kv"><dt>이름</dt><dd><span class="sw" style="display:inline-block;width:14px;height:14px;background:${dollInfo().color};vertical-align:middle"></span> ${esc(dollInfo().name)}</dd></dl></div>`:'')+
@@ -3181,6 +3256,7 @@ function prepState(raw){
     m.acc=Array.isArray(m.acc)?m.acc.filter(k=>ACC_ART[k]).slice(0,ACC_MAX):[];   // 꾸미기 착용 (최대 2개)
     if(!m.decayAt)m.decayAt=Date.now();                 // 예전 데이터: 지금부터 줄어들기 시작
     if(m.stats.full<STAT_MIN.full)m.stats.full=STAT_MIN.full;
+    m.stats.aff=clamp(Math.round(Number(m.stats.aff)||0),AFF_MIN,AFF_MAX);   // 호감도 1~100 (예전 0~999 → 100에서 멈춰요)
   });
   if(!s.cageId)s.cageId=newCageId();
   if(s.rel!=='dislike')s.rel='like';   // 두 마리의 관계 (예전 데이터는 좋아!)
