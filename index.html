@@ -47,8 +47,10 @@ img.px,canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .ico.lg{width:30px;height:30px}
 .ico.aff-ico{width:15px;height:13px;margin-top:-3px}
 .stat.aff-gold b{color:#B8860B;text-shadow:0 0 6px rgba(247,201,72,.7)}
+.stat.aff-top b{text-shadow:0 0 8px rgba(247,201,72,.95),0 0 2px #fff}   /* 300: 더 반짝 */
 .aff-lb{font-size:11px;opacity:.75;font-weight:400;white-space:nowrap}
-@media (max-width:420px){.aff-max{display:none}}   /* 좁은 화면: '/ 100'은 빼고 단계 이름만 */.ico.xl{width:40px;height:40px}
+@media (max-width:420px){.aff-max{display:none}.aff-lb{font-size:10px;letter-spacing:-.3px}}
+@media (min-width:341px) and (max-width:420px){.stat.num b:has(.aff-lb){white-space:nowrap}}   /* 아주 좁은 화면(320)은 단계 이름이 아랫줄로 */   /* 좁은 화면: '/ 100'은 빼고 단계 이름만 */.ico.xl{width:40px;height:40px}
 .input{width:100%;background:#FFFDF4;border:0;padding:8px 10px;outline:none;
   box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 0 3px 0 0 rgba(66,47,18,.1);margin:3px}
 .input:focus{background:#fff}
@@ -638,6 +640,13 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 const INK='#422F12';
 /* 패치노트 — 새 업데이트는 맨 위에 추가해요 (날짜: YYYY-MM-DD) */
 const PATCH_NOTES=[
+  {date:'2026-12-03',title:'호감도 300까지',sections:[
+    ['✨ 바뀐 점',[
+      '호감도를 이제 300까지 쌓을 수 있어요. 지금까지 쌓은 호감도는 그대로예요.',
+      '호감도에 따라 61~199는 「좋아해요」, 200~299는 「항상 고마워요」, 300은 「사랑해요」로 보여요.',
+      '100부터 💛 황금 하트가 되고, 300이 되면 더 반짝여요. 100 · 200 · 300을 넘을 때마다 알림이 떠요.',
+    ]],
+  ]},
   {date:'2026-11-17',title:'호감도 시스템',sections:[
     ['🆕 새 기능',[
       '호감도가 1~100으로 바뀌었어요. 예전에 100을 넘었던 쥐는 100이 돼요.',
@@ -740,7 +749,7 @@ const PATCH_NOTES=[
 ];
 const PATCH_SEEN_KEY='jwi-patch-seen';
 /* 배포 버전: 배포할 때마다 version.json과 같은 값으로 올려요. 다르면 '새 버전' 안내를 띄워요 */
-const APP_VERSION='202611170136';
+const APP_VERSION='202612031328';
 const SAVE_KEY='jwi-kiugi-proto-v1';
 const OWNER_GENDERS=['남성','여성','비공개'];
 const MOUSE_GENDERS=['수컷','암컷'];
@@ -1471,7 +1480,7 @@ function renderAll(){
     return`<div class="stat${low?' low':''}"><span class="lb">${lb}</span><div class="bar">${Array.from({length:10},(_,i)=>`<i style="${i<n?'background:'+col:''}"></i>`).join('')}</div><span class="v">${v}</span></div>`;
   }).join('')+
   `<div class="stat num"><span class="lb">무게</span><b>${r1(st.weight)}g</b></div>`+
-  `<div class="stat num aff-${affTier(st.aff)}${Math.round(st.aff)>=AFF_MAX?' aff-gold':''}"><span class="lb">호감도</span><b>${ico(affHeart(st.aff),'aff-ico')} ${Math.round(st.aff)}<span class="muted aff-max" style="font-size:11px"> / ${AFF_MAX}</span> <small class="aff-lb">${AFF_LABEL[affTier(st.aff)]}</small></b></div>`;
+  `<div class="stat num aff-${affTier(st.aff)}${affCls(st.aff)}"><span class="lb">호감도</span><b>${ico(affHeart(st.aff),'aff-ico')} ${Math.round(st.aff)}<span class="muted aff-max" style="font-size:11px"> / ${AFF_MAX}</span> <small class="aff-lb">${affLabel(st.aff)}</small></b></div>`;
   // 속마음
   const left=readsLeft();
   const t=$('#thought');
@@ -1950,7 +1959,7 @@ function particles(kind,n=5,i=S.sel,at){
   for(let k=0;k<n;k++){
     const emo=kind==='anger';   // 빠직: 💢 이모지 그대로
     const p=document.createElement(emo?'span':'img');p.className=emo?'pt pt-emo':'px pt';
-    let icon=(i!=null&&!at&&S.mice[i]&&Math.round(S.mice[i].stats.aff)>=AFF_MAX)?'heartGold':'heart',sz=18+Math.random()*9;
+    let icon=(i!=null&&!at&&S.mice[i]&&Math.round(S.mice[i].stats.aff)>=AFF_GOLD)?'heartGold':'heart',sz=18+Math.random()*9;
     if(kind==='bubble'){icon=Math.random()<.5?'bubS':'bubL';sz=icon==='bubS'?(10+Math.random()*7):(16+Math.random()*12)}
     else if(kind==='crumb'||kind==='seed'){icon='seed';sz=kind==='crumb'?11:20}
     else if(kind==='music'){icon='music';sz=15}
@@ -1974,12 +1983,14 @@ function bathFx(i=S.sel){
   setTimeout(()=>drawSprite(r),4700);
 }
 
-/* ---------- 호감도 (1~100) ----------
-   1~30 서먹: 손을 잘 안 타고 자주 버둥 · 31~60 친해짐: 호기심 많고 손을 받아들임 · 61~100 사랑: 주인에게 치대요 · 100은 황금 하트 */
-const AFF_MIN=1,AFF_MAX=100,AFF_START=10;
-const affTier=a=>a>=61?'love':a>=31?'friend':'shy';
-const AFF_LABEL={shy:'서먹서먹',friend:'친해짐',love:'사랑해요'};
-const affHeart=a=>Math.round(a)>=AFF_MAX?'heartGold':'heart';
+/* ---------- 호감도 (1~300) ----------
+   1~30 서먹: 손을 잘 안 타고 자주 버둥 · 31~60 친해짐: 호기심 많고 손을 받아들임 · 61 이상: 주인에게 치대요
+   표시: 61~199 좋아해요 · 200~299 항상 고마워요 · 300 사랑해요 · 100부터 황금 하트 */
+const AFF_MIN=1,AFF_MAX=300,AFF_GOLD=100,AFF_START=10;   // 최대 300 · 100부터 황금 하트
+const affTier=a=>a>=61?'love':a>=31?'friend':'shy';          // 행동 단계 (61 이상은 주인에게 치대요)
+const affLabel=a=>{a=Math.round(a);return a>=300?'사랑해요':a>=200?'항상 고마워요':a>=61?'좋아해요':a>=31?'친해짐':'서먹서먹'};
+const affHeart=a=>Math.round(a)>=AFF_GOLD?'heartGold':'heart';
+const affCls=a=>{a=Math.round(a);return a>=AFF_MAX?' aff-gold aff-top':a>=AFF_GOLD?' aff-gold':''};
 const SQ_SHY=['찍...! (누, 누구세요?)','찍! (깜짝이야)','...찍. (아직 좀 낯설어요)','찌익? (조심조심...)','찍... (만지지 마요...)','찍!? (손이다...!)'];
 const SQ_CURIOUS=['찍? (그거 뭐예요?)','킁킁... 찍? (주인님 냄새)','찍찍! (손 따뜻해요)','찍? (오늘은 뭐 해요?)','찍~ (손 냄새 맡아도 돼요?)','찍찍? (저기 뭐 있어요?)'];
 const SQ_LOVE=['찍찍♡ (주인님 최고!)','찌잉~ (더 쓰다듬어 줘요)','찍찍! (어디 가요? 같이 가요!)','찍~♡ (주인님 손 좋아)','쮜잉~ (나만 봐요)','찍찍찍♡ (오늘도 사랑해요)','찌잉... (안아 줘요)','찍♡ (주인님 냄새 좋아)'];
@@ -2000,10 +2011,13 @@ function bugMouse(i,pts){
 }
 /* 호감도가 바뀌면 단계가 올라갔는지 알려 줘요 */
 function affChanged(nm,before,after){
-  if(Math.round(after)>=AFF_MAX&&Math.round(before)<AFF_MAX){toast(`💛 ${nm}${jo(nm,'이')} 주인님을 세상에서 제일 사랑해요! (황금 하트)`);return}
+  const ra=Math.round(after),rb=Math.round(before);   // 100 · 200 · 300 고비를 넘으면
+  if(ra>=300&&rb<300){toast(`💛 ${nm}${jo(nm,'이')} 주인님을 사랑해요! (최대 호감도)`);return}
+  if(ra>=200&&rb<200){toast(`💛 ${nm}${jo(nm,'이')} 주인님께 항상 고마워해요!`);return}
+  if(ra>=100&&rb<100){toast(`💛 ${nm}${jo(nm,'이')} 주인님을 좋아해요! (황금 하트)`);return}
   const tb=affTier(before),ta=affTier(after);if(tb===ta)return;
   if(ta==='friend'&&tb==='shy')toast(`♥ ${nm}${jo(nm,'과')} 조금 친해졌어요! 이제 손을 받아들여요`);
-  else if(ta==='love')toast(`♥ ${nm}${jo(nm,'이')} 주인님을 사랑하게 됐어요!`);
+  else if(ta==='love')toast(`♥ ${nm}${jo(nm,'이')} 주인님을 좋아하게 됐어요!`);
   else if(ta==='shy')toast(`💔 ${nm}${jo(nm,'과')} 다시 서먹해졌어요...`);
 }
 
@@ -2799,7 +2813,7 @@ function useItem(id,n=1){
   if(id==='mounjiro'&&n<1)n=1;   // 12g에서도 한 개는 예전처럼 쓸 수 있게
   invAdd(id,-n);
   const x=n>1?` ×${n}`:'';
-  if(id==='pea'){addStat('aff',5*n);toast(`완두콩${x} 냠냠! 호감도 +${5*n} (${Math.round(S.stats.aff)>=AFF_MAX?'💛':'♥'} ${Math.round(S.stats.aff)}/${AFF_MAX})`);afterUse('happy','heart','pea')}
+  if(id==='pea'){addStat('aff',5*n);toast(`완두콩${x} 냠냠! 호감도 +${5*n} (${Math.round(S.stats.aff)>=AFF_GOLD?'💛':'♥'} ${Math.round(S.stats.aff)}/${AFF_MAX})`);afterUse('happy','heart','pea')}
   else if(id==='mounjiro'){const before=S.stats.weight;S.stats.weight=r1(Math.max(12,S.stats.weight-2*n));toast(`${ITEMS.mounjiro.name}${x}: 무게 ${r1(before)}g → ${S.stats.weight}g`);afterUse('jump','sparkle','mounjiro')}
   else if(id==='potion'){rollDay();S.reads.bonus+=n;toast(`🧪 속마음 읽기 ${n}회 충전! (${readsLeft()}/${READS_PER_DAY})`);afterUse('happy','bubble',null)}   // 물약은 지금 속마음을 그대로 둬요
   ownerTalk('item');
@@ -3028,7 +3042,7 @@ function renderProf(){
         <dt>털 색상</dt><dd><span class="sw" style="display:inline-block;width:14px;height:14px;background:${m.color};vertical-align:middle"></span> ${m.color}</dd>
         <dt>성격</dt><dd>${esc(m.personality)} <span class="muted" style="font-size:12px">— ${MOUSE_P[m.personality]}</span></dd>
         <dt>나이</dt><dd>D+${ageDays(mm)}</dd>
-        <dt>무게 · 호감도</dt><dd>${r1(st.weight)}g · ${ico(affHeart(st.aff),'aff-ico')} ${Math.round(st.aff)} <span class="muted" style="font-size:12px">(${AFF_LABEL[affTier(st.aff)]})</span></dd>
+        <dt>무게 · 호감도</dt><dd>${r1(st.weight)}g · ${ico(affHeart(st.aff),'aff-ico')} ${Math.round(st.aff)} <span class="muted" style="font-size:12px">(${affLabel(st.aff)})</span></dd>
         ${i>0?`<dt>${esc(S.mice[0].mouse.name)}${jo(S.mice[0].mouse.name,'과')}</dt><dd>${relOf()==='dislike'?'싫어! 💢':'좋아! ♥'}</dd>`:''}
       </dl></div></div>`}).join('')+
   (S.doll?`<div class="section pbox"><h3>🧸 애착 인형</h3><dl class="kv"><dt>이름</dt><dd><span class="sw" style="display:inline-block;width:14px;height:14px;background:${dollInfo().color};vertical-align:middle"></span> ${esc(dollInfo().name)}</dd></dl></div>`:'')+
@@ -3256,7 +3270,7 @@ function prepState(raw){
     m.acc=Array.isArray(m.acc)?m.acc.filter(k=>ACC_ART[k]).slice(0,ACC_MAX):[];   // 꾸미기 착용 (최대 2개)
     if(!m.decayAt)m.decayAt=Date.now();                 // 예전 데이터: 지금부터 줄어들기 시작
     if(m.stats.full<STAT_MIN.full)m.stats.full=STAT_MIN.full;
-    m.stats.aff=clamp(Math.round(Number(m.stats.aff)||0),AFF_MIN,AFF_MAX);   // 호감도 1~100 (예전 0~999 → 100에서 멈춰요)
+    m.stats.aff=clamp(Math.round(Number(m.stats.aff)||0),AFF_MIN,AFF_MAX);   // 호감도 1~300 (지금 값은 그대로, 이제 300까지 더 쌓여요)
   });
   if(!s.cageId)s.cageId=newCageId();
   if(s.rel!=='dislike')s.rel='like';   // 두 마리의 관계 (예전 데이터는 좋아!)
