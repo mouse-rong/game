@@ -355,9 +355,11 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .inv-tabs{margin-bottom:10px}.inv-tabs .pbtn{flex:1}
 #letterOv{position:fixed;inset:0;background:rgba(66,47,18,.5);display:flex;align-items:center;justify-content:center;z-index:120;padding:16px}
 #letterOv.hidden{display:none}
-.letter-wrap{filter:drop-shadow(0 6px 0 rgba(66,47,18,.25)) drop-shadow(0 10px 18px rgba(66,47,18,.3));animation:letterIn .45s cubic-bezier(.2,1.4,.5,1) both;max-height:100%;overflow:auto}
+.letter-wrap{filter:drop-shadow(0 6px 0 rgba(66,47,18,.25)) drop-shadow(0 10px 18px rgba(66,47,18,.3));animation:letterIn .45s cubic-bezier(.2,1.4,.5,1) both;
+  width:min(354px,100%);max-height:100%;padding:8px 12px;overflow-x:hidden;overflow-y:auto;scrollbar-width:none}   /* 기울어진 종이가 넘쳐도 스크롤 막대는 안 보이게 */
+.letter-wrap::-webkit-scrollbar{display:none}
 @keyframes letterIn{from{transform:translateY(24px) scale(.85) rotate(4deg);opacity:0}to{transform:none;opacity:1}}
-.letter{position:relative;width:min(330px,88vw);padding:30px 24px 18px;transform:rotate(-1.6deg);color:#4B3A26;font-family:'JwiDongle','Jua',sans-serif;
+.letter{position:relative;width:100%;box-sizing:border-box;padding:30px 22px 18px;transform:rotate(-1.6deg);color:#4B3A26;font-family:'JwiDongle','Jua',sans-serif;
   background:
     radial-gradient(ellipse 60px 40px at 84% 18%,rgba(139,98,52,.20),transparent 70%),
     radial-gradient(ellipse 80px 50px at 12% 82%,rgba(120,86,44,.18),transparent 70%),
@@ -372,7 +374,9 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .letter .crease{position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,rgba(120,90,50,.18) 20%,rgba(255,255,255,.35) 50%,rgba(120,90,50,.18) 80%,transparent)}
 .letter .ldate{position:absolute;top:10px;right:18px;font-size:14px;opacity:.55;letter-spacing:.5px}
 .letter .lto{font-size:24px;margin-bottom:6px}
-.letter .lbody{font-size:36px;line-height:1.15;min-height:84px;padding:6px 2px 4px;word-break:keep-all}
+.letter .lbody{font-size:36px;line-height:1.15;min-height:84px;padding:6px 2px 4px;word-break:keep-all;overflow-wrap:anywhere}
+.letter .lbody.mid{font-size:31px}.letter .lbody.long{font-size:27px}   /* 긴 편지는 글씨를 줄여서 종이 안에 */
+.letter .lto,.letter .lfrom{overflow-wrap:anywhere}
 .letter .sc{display:inline-block}.letter .lw{white-space:nowrap}
 .letter .lfrom{display:flex;align-items:flex-end;justify-content:flex-end;gap:6px;font-size:22px;margin-top:4px}
 .letter .lfrom canvas{image-rendering:pixelated;margin-bottom:-4px}
@@ -681,6 +685,7 @@ const PATCH_NOTES=[
   {date:'2026-12-03',title:'호감도 300까지',sections:[
     ['🆕 새 기능',[
       '💌 깜짝 쪽지: 호감도 150 이상인 쥐가 하루에 한 번, 그날 처음 들어올 때 삐뚤빼뚤 쓴 쪽지와 작은 선물을 줘요.',
+      '쪽지 아래에 스크롤 막대가 보이던 문제를 고쳤어요. 긴 편지는 글씨를 줄여 종이 안에 쏙 들어가요.',
       '보관함에 💌 쪽지 칸이 생겼어요. 받은 쪽지를 날짜와 함께 모아 두고, 눌러서 다시 볼 수 있어요.',
     ]],
     ['✨ 바뀐 점',[
@@ -791,7 +796,7 @@ const PATCH_NOTES=[
 ];
 const PATCH_SEEN_KEY='jwi-patch-seen';
 /* 배포 버전: 배포할 때마다 version.json과 같은 값으로 올려요. 다르면 '새 버전' 안내를 띄워요 */
-const APP_VERSION='202612031339';
+const APP_VERSION='202612040145';
 const SAVE_KEY='jwi-kiugi-proto-v1';
 const OWNER_GENDERS=['남성','여성','비공개'];
 const MOUSE_GENDERS=['수컷','암컷'];
@@ -2101,7 +2106,7 @@ function openLetter(L,fresh){
   ov.innerHTML=`<div class="letter-wrap"><div class="letter">
       <div class="crease"></div><span class="ldate">${letterDate(L.at)}</span>
       <div class="lto">${scribble(fill('{o} 주인님께'),L.at+3)}</div>
-      <div class="lbody">${scribble(L.text,L.at)}</div>
+      <div class="lbody${[...L.text].length>20?' long':[...L.text].length>12?' mid':''}">${scribble(L.text,L.at)}</div>
       <div class="lfrom">${scribble('- '+L.from+' 씀',L.at+11)}<canvas id="letCv"></canvas></div>
       <span class="paw">🐾</span>
       ${g?`<div class="lgift">🎁 ${fresh?'쪽지 속 선물':'함께 받은 선물'} ${ico(gIcon(g))} <b>${gName(g)} ×${n}</b></div>`:''}
