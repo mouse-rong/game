@@ -701,6 +701,8 @@ const PATCH_NOTES=[
       '새 꾸미기 4종: 🍊 새코미 귤(머리) · 108 염쭈(몸) · 바보 아냐!(몸) · 꼬리꼬릿(꼬리) — 각 호박씨 1개.',
       '새로 나온 아이템은 상점에서 확인하기 전까지 NEW(휴대폰은 빨간 점)로 알려 줘요.',
       '꾸미기를 머리 · 몸 · 꼬리 부위마다 최대 2개씩, 한 마리에 최대 6개까지 함께 쓸 수 있어요.',
+      '108 염쭈를 찬 쥐가 일어서면 머리띠처럼 보이던 문제를 고쳤어요. 이제 허리를 가로로 둘러요.',
+      '마른 쥐가 서 있을 때 양아쮜 · 108 염쭈가 안 보이던 문제를 고쳤어요.',
     ]],
   ]},
   {date:'2026-12-03',title:'호감도 300까지',sections:[
@@ -817,7 +819,7 @@ const PATCH_NOTES=[
 ];
 const PATCH_SEEN_KEY='jwi-patch-seen';
 /* 배포 버전: 배포할 때마다 version.json과 같은 값으로 올려요. 다르면 '새 버전' 안내를 띄워요 */
-const APP_VERSION='202612040215';
+const APP_VERSION='202612040438';
 const SAVE_KEY='jwi-kiugi-proto-v1';
 const OWNER_GENDERS=['남성','여성','비공개'];
 const MOUSE_GENDERS=['수컷','암컷'];
@@ -1262,6 +1264,18 @@ function beadBand(g,ov,x,minY=0){
     else if(k%3===1){dot(sx,sy,M);dot(sx+1,sy,D)}     // 알갱이 아랫부분 (그늘)
     else dot(sx+1,sy,D)}                              // 알갱이 사이를 잇는 줄
 }
+/* 108 염쭈 (서 있을 때): 허리 높이에서 등 끝부터 배 끝까지 가로로 두르는 띠 — 앞쪽이 살짝 내려가요 */
+function beadBelt(g,ov,y){
+  const row=g[y];if(!row)return;let l=-1,r=-1;
+  for(let x=0;x<row.length;x++)if(row[x]!=='.'){if(l<0)l=x;r=x}
+  if(l<0)return;
+  const D='#4E2D14',M='#8A5530',L='#C99560';
+  const dot=(sx,sy,c)=>{const cx=Math.floor(sx/K);ov.push([cx,Math.floor(sy/K),c,'q',sy%K,sx-cx*K])};
+  for(let sx=l*K;sx<(r+1)*K;sx++){const k=sx-l*K,sy=y*K+Math.floor(k/9);
+    if(k%3===0){dot(sx,sy,L);dot(sx,sy+1,M)}
+    else if(k%3===1){dot(sx,sy,M);dot(sx,sy+1,D)}
+    else dot(sx,sy+1,D)}
+}
 /* 바보 아냐!: 노란 포스트잇 + 투명 테이프 + 작게 「바보」 (반 칸 단위 그림) */
 const POSTIT=(()=>{const M={T:'rgba(255,255,255,.7)',t:'rgba(225,225,225,.85)',Y:'#FFE56B',y:'#EFC63D',f:'#D9AE2C',x:'#3E3358'};
   const rows=["....TTTTTT....",
@@ -1324,9 +1338,9 @@ function buildMouse(o={}){
   let dr=clamp(Math.round((weight-25)/6),-1,3)+(breath?1:0);
   if(ball)dc=dr=0;   // 공은 늘 같은 크기의 동그라미 (늘리면 모양이 찌그러져요)
   for(let i=0;i<dr;i++){g.splice(PZ.row,0,g[PZ.row].slice());AG.splice(PZ.row,0,AG[PZ.row].map(()=>''))}
-  for(let i=0;i>dr;i--){g.splice(PZ.row,1);AG.splice(PZ.row,1)}
+  for(let i=0;i>dr;i--){g.splice(PZ.row,1);const gone=AG.splice(PZ.row,1)[0];if(AG[PZ.row])gone.forEach((v,x)=>{if(v)AG[PZ.row][x]+=v})}   // 지워지는 줄의 기준점은 아랫줄로 옮겨요
   for(let i=0;i<dc;i++){g.forEach(r=>r.splice(PZ.col,0,r[PZ.col]));AG.forEach(r=>r.splice(PZ.col,0,''))}
-  for(let i=0;i>dc;i--){g.forEach(r=>r.splice(PZ.col,1));AG.forEach(r=>r.splice(PZ.col,1))}
+  for(let i=0;i>dc;i--){g.forEach(r=>r.splice(PZ.col,1));AG.forEach(r=>{const v=r.splice(PZ.col,1)[0];if(v&&PZ.col<r.length)r[PZ.col]+=v})}   // 지워지는 칸의 기준점은 옆 칸으로
   while(g.length&&g[0].every(c=>c==='.')){g.shift();AG.shift()}
   // 꾸미기: 기준점에 액세서리 도트를 얹어요 (쥐와 함께 움직이고 좌우 반전돼요)
   const ov=[];let padB=0;
@@ -1343,7 +1357,9 @@ function buildMouse(o={}){
         for(let y=0;y<=hy;y++)if(g[y]?.[x]==='k')g[y][x]='.';                      // 모자 밖으로 솟은 귀 끝
         for(let y=hy+2;y<ey;y++)if(g[y]?.[x]==='p'||g[y]?.[x]==='P')g[y][x]='b'}}
     acc.forEach(id=>{
-      if(id==='beads'){const sp=at('S');if(sp)beadBand(g,ov,sp[0]+(acc.includes('postit')?5:2),sp[1]-5);return}   // 포스트잇과 같이 쓰면 앞쪽으로 비켜요   // 서 있을 땐 머리 말고 허리부터          // 108 염쭈: 허리를 세로로 두르는 작은 알갱이 줄
+      if(id==='beads'){const sp=at('S');if(!sp)return;
+        if(PZ.anc===ANC_STAND)beadBelt(g,ov,sp[1]+(acc.includes('postit')?3:1));          // 서 있으면 허리에 가로로 (포스트잇과 같이 쓰면 그 아래로)
+        else beadBand(g,ov,sp[0]+(acc.includes('postit')?5:2),sp[1]-5);return}   // 포스트잇과 같이 쓰면 앞쪽으로 비켜요   // 서 있을 땐 머리 말고 허리부터          // 108 염쭈: 허리를 세로로 두르는 작은 알갱이 줄
       if(id==='postit'){const sp=at('S');if(sp)ov.push([sp[0]-3+(acc.includes('scar')?5:0),sp[1]-3,'','bm',0,POSTIT]);return}   // 흉터와 같이 쓰면 흉터를 가리지 않게 앞쪽에   // 바보 아냐!: 글씨는 뒤집히지 않게 그림째로
       if(id==='curl'&&!PZ.tailCut)return;                                                 // 공 쥐는 원래 꼬리가 말려 있어요
       let p=id==='hat'?hatP:at({ribbon:'T',scar:'S',glasses:'E',apple:'A',tang:'A',curl:PZ.curl?'T':'U'}[id]);if(!p)return;
