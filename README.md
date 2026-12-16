@@ -10,6 +10,7 @@
 | `config.js` | Supabase 연결 설정(URL · 공개 키). 한 번 채워 두면 패치해도 그대로 유지돼요. |
 | `supabase/setup.sql` | Supabase에 실행하는 테이블 · 함수 설정(계정 · 저장 · 쿠폰). 여러 번 실행해도 괜찮아요. |
 | `supabase/invite.sql` | 0차 지인 코드(가입할 때 꼭 입력) 표와 가입 함수. `setup.sql` 다음에 실행해요. |
+| `supabase/password.sql` | 설정의 🔑 비밀번호 바꾸기용 함수(`jwi_change_pw`). `setup.sql` 다음에 실행해요. |
 | `supabase/coupons.sql` | 쿠폰 추가 · 확인 · 종료 · 삭제용 SQL 모음. |
 | `fonts/dongle-bold.woff2` | 보조 글꼴(동글 Bold, 한글 11,172자). 기본 글꼴 주아에 없는 '쮝' 같은 글자만 이걸로 보여요. 라이선스는 `fonts/OFL-Dongle.txt`(SIL OFL 1.1). |
 
