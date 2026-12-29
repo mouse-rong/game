@@ -611,7 +611,7 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
     <section class="view" id="v-shop">
       <div class="vhead"><h2>🏪 상점</h2><button class="pbtn sm close" data-close>✕ 닫기</button></div>
       <div class="vbody">
-        <div class="shop-tabs" id="shopTabs"><button class="pbtn on" data-stab="item">🧀 아이템</button><button class="pbtn" data-stab="furn">🛋 가구</button><button class="pbtn" data-stab="acc">🎀 꾸미기<i class="ndot hidden" data-newdot="acc"></i></button></div>
+        <div class="shop-tabs" id="shopTabs"><button class="pbtn on" data-stab="item">🧀 아이템</button><button class="pbtn" data-stab="furn">🛋 가구<i class="ndot hidden" data-newdot="furn"></i></button><button class="pbtn" data-stab="acc">🎀 꾸미기<i class="ndot hidden" data-newdot="acc"></i></button></div>
         <div id="shopItem">
           <div class="capbar pbox"><img class="px ico lg" data-icon="seed" alt=""><span>보유 호박씨 <b style="font-weight:400;font-size:18px" id="seedShop">0</b>개</span><span class="muted" style="font-size:12px;margin-left:auto">행동 시 <span id="seedRate">5%</span> 확률 / 모험 · 일일 퀘스트에서 획득</span></div>
           <div class="grid" id="shopList"></div>
@@ -700,6 +700,9 @@ const PATCH_NOTES=[
   {date:'2026-12-29',title:'나도 나도!',sections:[
     ['🆕 새 기능',[
       '한 마리를 들어 옮기면, 남은 쥐가 일어서서 손 쪽을 바라보고 멀어지면 쫄래쫄래 따라와요.',
+      '새 가구: 🧱 쥐룸 벽지(호박씨 1개) · 🛑 쥐속방지턱 표지판(호박씨 3개, 누르면 쥐들이 딱 멈춰요).',
+      '새 꾸미기: 🎅 산타 모자(호박씨 1개) — 착한 쥐 전용! 모자는 하나만 쓸 수 있어서 다른 모자를 쓰고 있으면 바꿔 써요.',
+      '새로 나온 가구도 상점에서 확인하기 전까지 NEW(휴대폰은 빨간 점)로 알려 줘요.',
     ]],
   ]},
   {date:'2026-12-16',title:'비밀번호 바꾸기',sections:[
@@ -831,7 +834,7 @@ const PATCH_NOTES=[
 ];
 const PATCH_SEEN_KEY='jwi-patch-seen';
 /* 배포 버전: 배포할 때마다 version.json과 같은 값으로 올려요. 다르면 '새 버전' 안내를 띄워요 */
-const APP_VERSION='202612291412';
+const APP_VERSION='202612291425';
 const SAVE_KEY='jwi-kiugi-proto-v1';
 const OWNER_GENDERS=['남성','여성','비공개'];
 const MOUSE_GENDERS=['수컷','암컷'];
@@ -1187,6 +1190,7 @@ const ACCS=[
   {id:'glasses',cat:'head',name:'쥐글쥐글 안경',price:1,desc:'얼굴에 쓰는 얇은 검은테 네모 안경 · 윗테 없는 납작한 U 모양'},
   {id:'apple',cat:'head',name:'사과용 사과',price:1,desc:'머리 위에 얹는 작고 반짝이는 빨간 사과 (이파리 1장)'},
   {id:'hat',cat:'head',name:'멋찍이 모자',price:1,desc:'머리에 푹 눌러쓰는 파란 캡 모자 · 은빛 챙'},
+  {id:'santa',cat:'head',name:'산타 모자',price:1,desc:'착한 쥐 전용! 하얀 털 테두리와 방울이 달린 빨간 산타 모자 (모자는 하나만 쓸 수 있어요)'},
   {id:'tang',cat:'head',name:'새코미 귤',price:1,desc:'머리 위에 얹는 사과보다 작고 동그란 귤 (초록 꼭지)'},
   {id:'scar',cat:'body',name:'양아쮜',price:1,desc:'몸통에 새긴 삐딱하고 거친 십자 흉터'},
   {id:'beads',cat:'body',name:'108 염쭈',price:1,desc:'아주 작은 갈색 알갱이들이 허리를 한 바퀴 두르는 염주'},
@@ -1195,10 +1199,11 @@ const ACCS=[
   {id:'curl',cat:'tail',name:'꼬리꼬릿',price:1,desc:'곧은 꼬리 대신 돌돌 말린 꼬리로 바꿔요'},
 ];
 const ACC_CATS=[['head','머리!','🎩'],['body','몸!','👕'],['tail','꼬리!','➰']];
-const ACC_NEW=['tang','beads','postit','curl'];   // 새로 나온 꾸미기: 상점에서 한 번 보기 전까지 NEW · 빨간 점
+const ACC_NEW=['tang','beads','postit','curl','santa'];   // 새로 나온 꾸미기: 상점에서 한 번 보기 전까지 NEW · 빨간 점
+const HATS=['hat','santa'];   // 모자끼리는 하나만
 const ACC_MAX=2;   // 부위(머리 · 몸 · 꼬리)마다 최대 2개 → 한 마리에 최대 6개
 const accCatOf=id=>(ACCS.find(a=>a.id===id)||{}).cat;
-const accLimit=list=>{const n={};return list.filter(k=>ACC_ART[k]&&accCatOf(k)).filter(k=>{const c=accCatOf(k);n[c]=(n[c]||0)+1;return n[c]<=ACC_MAX})};
+const accLimit=list=>{const n={};let hat=false;return list.filter(k=>ACC_ART[k]&&accCatOf(k)).filter(k=>{if(HATS.includes(k)){if(hat)return false;hat=true}const c=accCatOf(k);n[c]=(n[c]||0)+1;return n[c]<=ACC_MAX})};
 /* 액세서리 도트: [dx,dy,색] — 기준점에서 얼마나 떨어진 칸인지 (머리가 오른쪽을 볼 때 기준, 좌우 반전은 쥐와 함께) */
 const ACC_ART={
   ribbon:[[-2,-1,'#F0545C'],[2,-1,'#F0545C'],[-2,0,'#E5323C'],[-1,0,'#E5323C'],[0,0,'#A61E28'],[1,0,'#E5323C'],[2,0,'#E5323C'],[-2,1,'#C42530'],[2,1,'#C42530']],   // ⋈ 나비 리본
@@ -1239,6 +1244,29 @@ const ACC_ART={
     return o})(),
   curlHold:(()=>{const o=[];   // 들어 올렸을 때: 엉덩이 아래로 늘어지다 돌돌
     ["...p","..p.","..p.",".p..","p.pp","p..p",".pp."].forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o.push([i-3,j-1,c])}));
+    return o})(),
+  santa:(()=>{const M={k:'#000000',R:'#D93A3A',r:'#A82626',F:'#F6F2EA',f:'#D9D2C4',W:'#FFFFFF',w:'#E4DED2'},o=[];   // 산타 모자: 뒤로 늘어진 빨간 고깔 + 끝에 방울 + 하얀 털 테두리
+    const rows=[".kkk........",
+                "kWWWkkk.....",
+                "kWwWkRRkk...",
+                ".kkkRRRRRk..",
+                "...kRRRRRRk.",
+                "..kRrRRRRRRk",
+                "..kFFFFFFFFk",
+                "..kfFfFFfFFk"];   // 털 테두리 맨 아랫줄이 바로 머리 위에 닿아요
+    rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o.push([i-9,j-rows.length+1,M[c]])}));
+    return o})(),
+  santaTilt:(()=>{const M={k:'#000000',R:'#D93A3A',r:'#A82626',F:'#F6F2EA',f:'#D9D2C4',W:'#FFFFFF',w:'#E4DED2'},o=[];   // 들어 올렸을 때: 멋찍이 모자처럼 머리 쪽으로 기울여서
+    const rows=["kkk......",   // 방울은 뒤쪽 위로, 하얀 털 테두리는 머리에 닿는 왼쪽 아래 비스듬한 가장자리
+                "kWWk.....",
+                "kWwkkkk..",
+                ".kkRRRRk.",
+                ".kFRRRRRk",
+                "..kFFRRRk",
+                "...kFFFrk",
+                "....kFfFk",
+                ".....kkk."];
+    rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o.push([i-3,j-4,M[c]])}));
     return o})(),
   hatTilt:(()=>{const M={k:'#000000',D:'#232321',B:'#4462B8',b:'#3051AE',L:'#BCBCBC',W:'#D3D3D3',l:'#BBBBBB',G:'#969696',X:'#676661'},o=[];   // 들어 올렸을 때: 머리 쪽으로 기울여 눌러쓴 모자
     const rows=["kkkkk....",   // 기준점(x=3, y=3)이 귀 자리 · 직접 다듬어 주신 모양 그대로
@@ -1362,8 +1390,9 @@ function buildMouse(o={}){
     const GW=g[0].length;
     // 모자: 눈 칸에서 위로 올라가 머리 윗선을 찾고, 그 바로 위에 얹어요 (사과는 모자 위로)
     const headTop=()=>{const e=at('E');if(!e)return null;let y=e[1];while(y>0&&g[y-1][e[0]]!=='.')y--;return[e[0],y-1]};
-    const hatH=acc.includes('hat')?at('H'):null;   // 들어 올린 자세: 귀를 덮는 자리를 따로 정해 둬요
-    const hatP=acc.includes('hat')?(hatH||headTop()):null;
+    const hatId=acc.find(k=>HATS.includes(k));                     // 멋찍이 모자 · 산타 모자 (같은 자리)
+    const hatH=hatId?at('H'):null;   // 들어 올린 자세: 귀를 덮는 자리를 따로 정해 둬요
+    const hatP=hatId?(hatH||headTop()):null;
     if(hatP&&!hatH){const[hx,hy]=hatP,ey=at('E')[1];   // 모자 아래로 귀가 삐져나오지 않게: 머리 윗선은 이어 주고, 그 아래 분홍 귓속은 털색으로
       for(let x=hx-7;x<=hx+4;x++){const t=g[hy+1]?.[x];if(x<=hx+2&&t&&t!=='.'||t==='p'||t==='P')g[hy+1][x]='k';
         for(let y=0;y<=hy;y++)if(g[y]?.[x]==='k')g[y][x]='.';                      // 모자 밖으로 솟은 귀 끝
@@ -1374,11 +1403,11 @@ function buildMouse(o={}){
         else beadBand(g,ov,sp[0]+(acc.includes('postit')?5:2),sp[1]-5);return}   // 포스트잇과 같이 쓰면 앞쪽으로 비켜요   // 서 있을 땐 머리 말고 허리부터          // 108 염쭈: 허리를 세로로 두르는 작은 알갱이 줄
       if(id==='postit'){const sp=at('S');if(sp)ov.push([sp[0]-3+(acc.includes('scar')?5:0),sp[1]-3,'','bm',0,POSTIT]);return}   // 흉터와 같이 쓰면 흉터를 가리지 않게 앞쪽에   // 바보 아냐!: 글씨는 뒤집히지 않게 그림째로
       if(id==='curl'&&!PZ.tailCut)return;                                                 // 공 쥐는 원래 꼬리가 말려 있어요
-      let p=id==='hat'?hatP:at({ribbon:'T',scar:'S',glasses:'E',apple:'A',tang:'A',curl:PZ.curl?'T':'U'}[id]);if(!p)return;
-      if(id==='apple'&&hatP)p=hatH?[hatP[0]-1,hatP[1]-4]:[hatP[0]-3,hatP[1]-4];
-      if(id==='tang'&&hatP)p=hatH?[hatP[0]-1,hatP[1]-4]:[hatP[0]-3,hatP[1]-4];
+      if(HATS.includes(id)&&id!==hatId)return;                          // 모자는 하나만
+      let p=HATS.includes(id)?hatP:at({ribbon:'T',scar:'S',glasses:'E',apple:'A',tang:'A',curl:PZ.curl?'T':'U'}[id]);if(!p)return;
+      if((id==='apple'||id==='tang')&&hatP)p=hatH?[hatP[0]-1,hatP[1]-4]:[hatP[0]-3,hatP[1]-(hatId==='santa'?5:4)];   // 모자 위에 얹는 자리
       if(id==='tang'&&acc.includes('apple'))p=PZ.anc===ANC_HOLD?[p[0],p[1]-5]:[p[0]-5,p[1]];   // 사과랑 같이 쓰면 나란히 (들어 올렸을 땐 사과 위에 쌓아요)
-      const art=id==='hat'&&hatH?'hatTilt':id==='curl'&&PZ.curl?PZ.curl:id;
+      const art=HATS.includes(id)&&hatH?id+'Tilt':id==='curl'&&PZ.curl?PZ.curl:id;
       const px=ACC_ART[art].map(([dx,dy,...rest])=>[p[0]+dx,p[1]+dy,...rest]);
       if(id==='apple'||id==='tang'){            // 사과 · 귤은 테두리를 둘러 또렷하게
         const has=new Set(px.map(([x,y])=>x+','+y)),edge=new Set();
@@ -2602,6 +2631,7 @@ const FURN=[
   {id:'paint',cat:'wall',name:'쥐깍 페인트',price:1,desc:'단색 벽지 · 색상 선택 가능',color:true},
   {id:'modern',cat:'wall',name:'모던 쥑의 선택',price:2,desc:'위는 밝은 아이보리, 아래는 나무판자 벽'},
   {id:'merry',cat:'wall',name:'메리 크리 쥑쥑',price:3,desc:'깔끔한 베이지 바탕에 빨간 눈꽃 격자 무늬',xmas:true},
+  {id:'backroom',cat:'wall',name:'쥐룸 벽지',price:1,cur:'seed',desc:'끝없이 이어질 것 같은 누런 벽지 · 세로 줄무늬 사이로 삐죽삐죽 갈매기 무늬가 엇갈려 반복돼요'},
   {id:'jroof',cat:'roof',name:'쥐깍 지붕',price:1,cur:'seed',desc:'세로 골이 진 단색 금속 지붕 · 색상 선택 가능',color:true},
   {id:'mroof',cat:'roof',name:'모던 지붕',price:1,cur:'seed',desc:'짙은 슬레이트에 하얀 테두리, 나무 처마를 단 깔끔한 지붕'},
   {id:'garland',cat:'roof',name:'굴뚝 아마 있겠쥐',price:3,cur:'seed',desc:'별이 달린 초록 잎 가랜드에 빨강 · 초록 전구가 번갈아 반짝반짝',xmas:true},
@@ -2610,7 +2640,9 @@ const FURN=[
   {id:'santa',cat:'curtain',name:'하이, 산타',price:2,desc:'창문 위에 세 번 늘어지게 거는 크리스마스 가랜드',xmas:true},
   {id:'wheel',cat:'wheel',name:'운동해야쥐',price:5,func:true,desc:'투명한 바퀴 + 아이보리·파스텔 틀의 쳇바퀴. 🏋️ 기능: 케이지에서 누르면 쥐 몸무게 -1g (쥐마다 하루 3번)'},
   {id:'xmastree',cat:'wheel',name:'쮜리스마스 트리',price:5,cur:'seed',func:true,desc:'통통한 별과 꼬마 전구, 가운데엔 아주 작은 쥐 인형, 오른쪽엔 겹쳐 쌓은 작은 선물 2개. 🏋️ 기능: 케이지에서 누르면 쥐 몸무게 -1g (쥐마다 하루 3번)',xmas:true},
+  {id:'stop',cat:'wheel',name:'쥐속방지턱 표지판',price:3,cur:'seed',func:true,desc:'STOP이라고 적힌 빨간 팔각 표지판. 🛑 기능: 케이지에서 누르면 돌아다니던 쥐들이 그 자리에 딱 멈춰요'},
 ];
+const FURN_NEW=['backroom','stop'];   // 새로 나온 가구: 상점에서 한 번 보기 전까지 NEW · 빨간 점
 const furnCur=f=>f.cur==='seed'?'seed':'apple';   // 가구 값: 기본은 사과 조각, cur:'seed'면 호박씨
 const FCOLORS={
   maru:[['원목','#D6B185'],['밝은 원목','#EAD3AE'],['초코','#9C7250'],['체리','#B9705A'],['화이트','#F1ECE1'],['민트','#BFDCCB'],['핑크','#EFC5CB'],['하늘','#C3D9EC']],
@@ -2686,7 +2718,25 @@ function tileMerry(){return tile('merry11',26,34,P=>{   // 깔끔한 베이지 �
     put(cx,cy,'#D55555')};   // 마름모 가운데 점: 조금 연한 빨강
   dia(0,0);dia(HW,HH);
 })}
+function tileBackroom(){return tile('backroom3',64,56,P=>{   // 쥐룸: 누런 바탕 · 세로 줄무늬 묶음 · 칸마다 엇갈린 삐죽삐죽 갈매기(^) 무늬 · 얼룩덜룩
+  const W=64,H=56,bg='#D9CE7C',st='#C1B468',bd='#C6B96D',R=rng(42);
+  P(0,0,bg,W,H);
+  for(let k=0;k<46;k++){const x=Math.floor(R()*W),y=Math.floor(R()*H),c=R()<.55?'#D1C574':'#E0D78A';P(x,y,c,2+Math.floor(R()*4),1+Math.floor(R()*3))}   // 얼룩
+  const put=(x,y,c)=>{x=((x%W)+W)%W;y=((y%H)+H)%H;P(x,y,c)};
+  [0,32].forEach(g=>{   // 세로 줄무늬 묶음: 얇은 줄 · 얇은 줄 · 굵은 띠(가장자리가 들쑥날쑥) · 얇은 줄 · 얇은 줄
+    for(let y=0;y<H;y++){put(g+1,y,st);put(g+3,y,st);put(g+11,y,st);put(g+13,y,st);
+      for(let x=g+5;x<=g+8;x++)put(x,y,bd);
+      if(y%4===0&&R()<.7)put(g+4,y,bd);if(y%4===2&&R()<.7)put(g+9,y,bd);if(y%7===3)put(g+6,y,'#BBAE62')}});
+  const chev=(cx,y0)=>{   // 갈매기 두 겹: 위쪽은 크게, 안쪽은 작게 · 팔 아래로 실밥처럼 흘러내린 자국
+    const arm=(ax,ay,len,c)=>{for(let t=0;t<=len;t++){for(const sx of[-1,1]){const x=cx+sx*t,y=ay+t;put(x,y,c);put(x,y+1,c);
+      if(t%3===1&&R()<.6)put(x,y+2,c);if(t%4===0&&R()<.4)put(x,y+3,c)}}};
+    arm(cx,y0,9,st);arm(cx,y0+8,6,st);
+    put(cx,y0-1,st);put(cx-1,y0-2,st);put(cx+1,y0-1,st);put(cx,y0+7,st);   // 꼭대기 삐죽
+  };
+  chev(22,6);chev(54,34);
+})}
 function wallCSS(id,T){
+  if(id==='backroom')return`background:url(${tileBackroom()}) 0 0/${64*T}px ${56*T}px repeat,#D9CE7C`;
   if(id==='paint')return`background:${S.deco.color.paint}`;
   if(id==='modern')return`background:url(${tileModern()}) left 0 bottom var(--floor,0px)/${8*T}px ${28*T}px repeat-x,#FBF6E9`;
   if(id==='merry')return`background:url(${tileMerry()}) 0 0/${26*T}px ${34*T}px repeat,#ECE5D4`;
@@ -2840,16 +2890,36 @@ function treeURL(){return artURL('xmastree7',29,35,()=>{
   G2.rect(20,31,4,3,'#A9DCC6');G2.rect(20,31,4,1,'#C7EBDB');G2.rect(21,31,1,3,'#E25B5B');G2.set(21,30,'#E25B5B');G2.set(22,30,'#E25B5B');G2.outline();
   return[T,D,Str,M,St,G1,G2];
 })}
-const SPOT_OBJ={wheel:{url:()=>wheelURL(),w:28,h:33},xmastree:{url:()=>treeURL(),w:29,h:35}};   // 쳇바퀴 자리에 놓는 물건
+/* ---------- 쥐속방지턱 표지판 (21×36칸): 빨간 팔각판 + 하얀 테두리 + STOP + 회색 기둥 ---------- */
+function stopURL(){return artURL('stop2',21,36,()=>{
+  const A=pixArt(21,36),red='#D63A3A',red2='#B52A2A',wht='#FBF7EF';
+  for(let y=0;y<=20;y++){const ins=Math.max(0,6-y,y-14);for(let x=ins;x<=20-ins;x++)A.set(x,y,INK)}
+  for(let y=1;y<=19;y++){const ins=Math.max(0,6-y,y-14)+1;for(let x=ins;x<=20-ins;x++)A.set(x,y,wht)}
+  for(let y=2;y<=18;y++){const ins=Math.max(0,6-y,y-14)+2;for(let x=ins;x<=20-ins;x++)A.set(x,y,y>=15?red2:red)}
+  const G={S:["###","#..","###","..#","###"],T:["###",".#.",".#.",".#.",".#."],O:["###","#.#","#.#","#.#","###"],P:["###","#.#","###","#..","#.."]};
+  [...'STOP'].forEach((ch,k)=>G[ch].forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='#')A.set(3+k*4+i,8+j,wht)})));
+  A.set(5,4,'rgba(255,255,255,.55)');A.set(4,5,'rgba(255,255,255,.55)');   // 반짝
+  const B=pixArt(21,36);B.rect(9,21,3,14,'#9AA0A6');B.rect(9,21,1,14,'#C3C8CC');B.rect(11,21,1,14,'#7E848A');B.rect(7,34,7,2,'#6B6F74');B.outline();
+  return[B,A];
+})}
+const SPOT_OBJ={wheel:{url:()=>wheelURL(),w:28,h:33},xmastree:{url:()=>treeURL(),w:29,h:35},stop:{url:()=>stopURL(),w:21,h:36}};   // 쳇바퀴 자리에 놓는 물건
 
 /* ---------- 쳇바퀴 자리 물건 누르기: 운동 (쥐마다 하루 3번, 몸무게 -1g) ---------- */
 const GYM_PER_DAY=3;
+const SQ_STOP=['찍! (멈춰!)','찌익—! (끼익, 급정거!)','찍. (일단 정지)','찍찍! (방지턱이다!)','찍? (왜 멈춰요?)'];
 function useSpot(){
   if(!S||!S.deco?.on.wheel)return;
   const el=$('#decoWheel');el.classList.remove('boing');void el.offsetWidth;el.classList.add('boing');   // 뾰잉!
   squeakSound('찍!');
   const home=homeIdx();if(!home.length)return;
   const i=home.includes(S.sel)?S.sel:home[0];S.sel=i;
+  if(S.deco.on.wheel==='stop'){   // 쥐속방지턱: 모두 그 자리에 딱 멈춰요
+    const now=Date.now();
+    home.forEach(j=>{const r=RT[j];if(!r||r.state==='held'||r.state==='drop')return;if(INT&&(INT.a===j||INT.b===j))endInteraction(true);
+      if(r.moving){r.moving=false;r.inner.classList.remove('walking');if(r.cv.ball)rollReset(r)}
+      r.state='idle';r.goal=null;r.after=null;r.until=now+2600+Math.random()*800;r.pose='lie';r.faceAs='blink';r.faceUntil=now+500;drawSprite(r)});
+    const j=pick(home);setTimeout(()=>{if(RT[j]){const l=pick(SQ_STOP);squeak(l,j);squeakSound(l)}},150);
+    return}
   const m=S.mice[i],k=todayKey();
   if(!m.gym||m.gym.date!==k)m.gym={date:k,n:0};
   const what=S.deco.on.wheel==='xmastree'?'트리 주위를 뛰어다녔어요':'쳇바퀴를 신나게 돌렸어요';
@@ -2911,12 +2981,14 @@ function furnCard(f){
   const btn=!own?`<button class="pbtn butter" data-fbuy="${f.id}" ${have<f.price?'disabled':''}>구매</button>`
     :on?`<span style="display:flex;align-items:center"><span class="chip" style="background:var(--mint)">적용 중</span><button class="pbtn sm" data-foff="${f.cat}">해제</button></span>`
     :`<button class="pbtn pink" data-fon="${f.id}">적용</button>`;
-  return`<div class="card pbox"><div class="top">${furnPreview(f)}<div style="min-width:0"><div class="nm">${f.name}${f.func?' <span class="chip fn-chip">기능</span>':''}${f.xmas?' <span class="chip">🎄</span>':''}</div><div class="ds">${f.desc}</div></div></div>
+  return`<div class="card pbox">${furnIsNew(f.id)?'<span class="new-tag">NEW</span>':''}<div class="top">${furnPreview(f)}<div style="min-width:0"><div class="nm">${f.name}${f.func?' <span class="chip fn-chip">기능</span>':''}${f.xmas?' <span class="chip">🎄</span>':''}</div><div class="ds">${f.desc}</div></div></div>
     ${sw}<div class="bottom"><span class="price">${ico(cur)}${own?'<span class="muted" style="font-size:13px">보유 중</span>':f.price}</span>${btn}</div></div>`;
 }
 let furnCat='floor';
 function renderFurn(){
-  $('#furnTabs').innerHTML=FCAT.map(([cat,label,em])=>`<button class="pbtn ${cat===furnCat?'on':''}" data-fcat="${cat}">${em} ${label}</button>`).join('');
+  S.accSeen=S.accSeen||{};
+  $('#furnTabs').innerHTML=FCAT.map(([cat,label,em])=>`<button class="pbtn ${cat===furnCat?'on':''}" data-fcat="${cat}">${em} ${label}${cat!==furnCat&&FURN.some(f=>f.cat===cat&&furnUnseen(f.id))?'<i class="ndot"></i>':''}</button>`).join('');
+  {let seen=false;FURN.filter(f=>f.cat===furnCat).forEach(f=>{if(furnUnseen(f.id)){S.accSeen['f:'+f.id]=true;accSeenNow.add('f:'+f.id);seen=true}});if(seen){save();updateNewDots()}}   // 보여 준 순간 '확인함'
   $('#furnTabs').onclick=e=>{const b=e.target.closest('[data-fcat]');if(b&&b.dataset.fcat!==furnCat){furnCat=b.dataset.fcat;renderFurn()}};
   $('#seedFurn').textContent=S.seeds;
   {const b=decoCount();$('#furnBonus').textContent=`적용한 가구 1칸마다 호박씨 확률 +2% · 지금 +${b*2}% (최대 +10%)`}
@@ -2967,10 +3039,15 @@ let accCat='head';
 const accSeenNow=new Set();   // 이번에 상점을 보는 동안 처음 본 새 아이템 (창을 닫을 때까지는 NEW를 그대로 보여 줘요)
 const accIsNew=id=>ACC_NEW.includes(id)&&(!(S.accSeen||{})[id]||accSeenNow.has(id));
 const accUnseen=id=>ACC_NEW.includes(id)&&!(S.accSeen||{})[id];
+// 가구는 꾸미기와 이름이 겹칠 수 있어서(산타 커튼 · 산타 모자) 'f:'를 붙여 따로 기록해요
+const furnIsNew=id=>FURN_NEW.includes(id)&&(!(S.accSeen||{})['f:'+id]||accSeenNow.has('f:'+id));
+const furnUnseen=id=>FURN_NEW.includes(id)&&!(S.accSeen||{})['f:'+id];
+const anyUnseen=()=>!!S&&(ACCS.some(a=>accUnseen(a.id))||FURN.some(f=>furnUnseen(f.id)));
 function updateNewDots(){   // 새 꾸미기를 아직 안 봤으면: 메뉴 '상점' · 상점 '꾸미기' 탭 · 카테고리 탭에 빨간 점
-  if(!S)return;const any=ACCS.some(a=>accUnseen(a.id));
-  $$('[data-newdot="shop"]').forEach(d=>d.classList.toggle('hidden',!any));
-  $$('[data-newdot="acc"]').forEach(d=>d.classList.toggle('hidden',!any));
+  if(!S)return;const acc=ACCS.some(a=>accUnseen(a.id)),furn=FURN.some(f=>furnUnseen(f.id));
+  $$('[data-newdot="shop"]').forEach(d=>d.classList.toggle('hidden',!(acc||furn)));
+  $$('[data-newdot="acc"]').forEach(d=>d.classList.toggle('hidden',!acc));
+  $$('[data-newdot="furn"]').forEach(d=>d.classList.toggle('hidden',!furn));
   updatePatchBadge();
 }
 function renderAccShop(){
@@ -3012,6 +3089,8 @@ function openDress(i){
   L.onclick=e=>{const b=e.target.closest('[data-dacc]');if(!b)return;const id=b.dataset.dacc,k=mm.acc.indexOf(id);
     if(k>=0)mm.acc.splice(k,1);
     else{const c=accCatOf(id),lb=(ACC_CATS.find(x=>x[0]===c)||[])[1]||'';
+      const oh=HATS.includes(id)&&mm.acc.find(x=>HATS.includes(x)&&x!==id);
+      if(oh){mm.acc[mm.acc.indexOf(oh)]=id;toast(`🎩 모자는 하나만! ${(ACCS.find(a=>a.id===oh)||{}).name}${jo((ACCS.find(a=>a.id===oh)||{}).name||'','을')} 벗고 바꿔 썼어요`);save();L.innerHTML=list();draw();drawStageMouse();return}   // 다른 모자를 쓰고 있으면 바꿔 써요
       if(cnt(c)>=ACC_MAX){toast(`${lb.replace('!','')}에는 최대 ${ACC_MAX}개까지 착용할 수 있어요! 하나를 먼저 벗겨 주세요`);return}mm.acc.push(id)}
     save();L.innerHTML=list();draw();drawStageMouse()};
 }
@@ -3273,7 +3352,7 @@ const latestPatch=()=>{const p=PATCH_NOTES[0];return p?p.date+'#'+p.sections.red
 function updatePatchBadge(){
   const isNew=!!latestPatch()&&lsGet(PATCH_SEEN_KEY)!==latestPatch();
   $$('.nbadge').forEach(b=>b.classList.toggle('hidden',!isNew));
-  $('#burger')?.classList.toggle('has-new',isNew||(!!S&&ACCS.some(a=>accUnseen(a.id))));
+  $('#burger')?.classList.toggle('has-new',isNew||anyUnseen());
 }
 function renderPatch(){
   const fmt=d=>{const[y,m,dd]=d.split('-');return`${y}년 ${+m}월 ${+dd}일`};
