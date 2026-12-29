@@ -834,7 +834,7 @@ const PATCH_NOTES=[
 ];
 const PATCH_SEEN_KEY='jwi-patch-seen';
 /* 배포 버전: 배포할 때마다 version.json과 같은 값으로 올려요. 다르면 '새 버전' 안내를 띄워요 */
-const APP_VERSION='202612291425';
+const APP_VERSION='202612291429';
 const SAVE_KEY='jwi-kiugi-proto-v1';
 const OWNER_GENDERS=['남성','여성','비공개'];
 const MOUSE_GENDERS=['수컷','암컷'];
@@ -1246,15 +1246,14 @@ const ACC_ART={
     ["...p","..p.","..p.",".p..","p.pp","p..p",".pp."].forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o.push([i-3,j-1,c])}));
     return o})(),
   santa:(()=>{const M={k:'#000000',R:'#D93A3A',r:'#A82626',F:'#F6F2EA',f:'#D9D2C4',W:'#FFFFFF',w:'#E4DED2'},o=[];   // 산타 모자: 뒤로 늘어진 빨간 고깔 + 끝에 방울 + 하얀 털 테두리
-    const rows=[".kkk........",
-                "kWWWkkk.....",
-                "kWwWkRRkk...",
-                ".kkkRRRRRk..",
-                "...kRRRRRRk.",
-                "..kRrRRRRRRk",
-                "..kFFFFFFFFk",
-                "..kfFfFFfFFk"];   // 털 테두리 맨 아랫줄이 바로 머리 위에 닿아요
-    rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o.push([i-9,j-rows.length+1,M[c]])}));
+    const rows=[".kk.......",
+                "kWWkkk....",
+                "kWkRRRk...",
+                ".kRRRRRk..",
+                ".kRrRRRRk.",
+                ".kFFFFFFFk",
+                ".kfFfFFfFk"];   // 털 테두리 맨 아랫줄이 바로 머리 위에 닿아요
+    rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o.push([i-7,j-rows.length+1,M[c]])}));
     return o})(),
   santaTilt:(()=>{const M={k:'#000000',R:'#D93A3A',r:'#A82626',F:'#F6F2EA',f:'#D9D2C4',W:'#FFFFFF',w:'#E4DED2'},o=[];   // 들어 올렸을 때: 멋찍이 모자처럼 머리 쪽으로 기울여서
     const rows=["kkk......",   // 방울은 뒤쪽 위로, 하얀 털 테두리는 머리에 닿는 왼쪽 아래 비스듬한 가장자리
@@ -1405,7 +1404,7 @@ function buildMouse(o={}){
       if(id==='curl'&&!PZ.tailCut)return;                                                 // 공 쥐는 원래 꼬리가 말려 있어요
       if(HATS.includes(id)&&id!==hatId)return;                          // 모자는 하나만
       let p=HATS.includes(id)?hatP:at({ribbon:'T',scar:'S',glasses:'E',apple:'A',tang:'A',curl:PZ.curl?'T':'U'}[id]);if(!p)return;
-      if((id==='apple'||id==='tang')&&hatP)p=hatH?[hatP[0]-1,hatP[1]-4]:[hatP[0]-3,hatP[1]-(hatId==='santa'?5:4)];   // 모자 위에 얹는 자리
+      if((id==='apple'||id==='tang')&&hatP)p=hatH?[hatP[0]-1,hatP[1]-4]:[hatP[0]-3,hatP[1]-(hatId==='santa'?4:4)];   // 모자 위에 얹는 자리
       if(id==='tang'&&acc.includes('apple'))p=PZ.anc===ANC_HOLD?[p[0],p[1]-5]:[p[0]-5,p[1]];   // 사과랑 같이 쓰면 나란히 (들어 올렸을 땐 사과 위에 쌓아요)
       const art=HATS.includes(id)&&hatH?id+'Tilt':id==='curl'&&PZ.curl?PZ.curl:id;
       const px=ACC_ART[art].map(([dx,dy,...rest])=>[p[0]+dx,p[1]+dy,...rest]);
@@ -2718,25 +2717,24 @@ function tileMerry(){return tile('merry11',26,34,P=>{   // 깔끔한 베이지 �
     put(cx,cy,'#D55555')};   // 마름모 가운데 점: 조금 연한 빨강
   dia(0,0);dia(HW,HH);
 })}
-function tileBackroom(){return tile('backroom3',64,56,P=>{   // 쥐룸: 누런 바탕 · 세로 줄무늬 묶음 · 칸마다 엇갈린 삐죽삐죽 갈매기(^) 무늬 · 얼룩덜룩
-  const W=64,H=56,bg='#D9CE7C',st='#C1B468',bd='#C6B96D',R=rng(42);
+function tileBackroom(){return tile('backroom4',66,48,P=>{   // 쥐룸: 누런 바탕 · 세로 줄무늬 3묶음 · 칸마다 작은 갈매기(^) 3단 (옆 칸으로 갈수록 살짝씩 내려가 자연스럽게 이어져요)
+  const W=66,H=48,bg='#D9CE7C',st='#C1B468',bd='#C6B96D',R=rng(42);
   P(0,0,bg,W,H);
-  for(let k=0;k<46;k++){const x=Math.floor(R()*W),y=Math.floor(R()*H),c=R()<.55?'#D1C574':'#E0D78A';P(x,y,c,2+Math.floor(R()*4),1+Math.floor(R()*3))}   // 얼룩
+  for(let k=0;k<40;k++){const x=Math.floor(R()*W),y=Math.floor(R()*H),c=R()<.55?'#D1C574':'#E0D78A';P(x,y,c,2+Math.floor(R()*3),1+Math.floor(R()*2))}   // 얼룩
   const put=(x,y,c)=>{x=((x%W)+W)%W;y=((y%H)+H)%H;P(x,y,c)};
-  [0,32].forEach(g=>{   // 세로 줄무늬 묶음: 얇은 줄 · 얇은 줄 · 굵은 띠(가장자리가 들쑥날쑥) · 얇은 줄 · 얇은 줄
-    for(let y=0;y<H;y++){put(g+1,y,st);put(g+3,y,st);put(g+11,y,st);put(g+13,y,st);
-      for(let x=g+5;x<=g+8;x++)put(x,y,bd);
-      if(y%4===0&&R()<.7)put(g+4,y,bd);if(y%4===2&&R()<.7)put(g+9,y,bd);if(y%7===3)put(g+6,y,'#BBAE62')}});
-  const chev=(cx,y0)=>{   // 갈매기 두 겹: 위쪽은 크게, 안쪽은 작게 · 팔 아래로 실밥처럼 흘러내린 자국
-    const arm=(ax,ay,len,c)=>{for(let t=0;t<=len;t++){for(const sx of[-1,1]){const x=cx+sx*t,y=ay+t;put(x,y,c);put(x,y+1,c);
-      if(t%3===1&&R()<.6)put(x,y+2,c);if(t%4===0&&R()<.4)put(x,y+3,c)}}};
-    arm(cx,y0,9,st);arm(cx,y0+8,6,st);
-    put(cx,y0-1,st);put(cx-1,y0-2,st);put(cx+1,y0-1,st);put(cx,y0+7,st);   // 꼭대기 삐죽
-  };
-  chev(22,6);chev(54,34);
+  for(let c=0;c<3;c++){const g=c*22;
+    for(let y=0;y<H;y++){put(g,y,st);put(g+2,y,st);put(g+8,y,st);            // 얇은 줄 · 얇은 줄 · 굵은 띠 · 얇은 줄
+      for(let x=g+4;x<=g+6;x++)put(x,y,bd);
+      if(y%3===0&&R()<.6)put(g+3,y,bd);if(y%3===1&&R()<.6)put(g+7,y,bd);if(y%5===2)put(g+5,y,'#BBAE62')}
+    const cx=g+15;
+    for(let k=0;k<3;k++){const y0=2+c*5+k*16;   // 갈매기 두 겹 (작게) + 실밥처럼 흘러내린 자국
+      for(let t=0;t<=5;t++)for(const sx of[-1,1]){const x=cx+sx*t;put(x,y0+t,st);put(x,y0+t+1,st);if(t%2===1&&R()<.5)put(x,y0+t+2,st)}
+      for(let t=0;t<=3;t++)for(const sx of[-1,1]){const x=cx+sx*t;put(x,y0+5+t,st);if(t%2===0&&R()<.5)put(x,y0+6+t,st)}
+      put(cx,y0-1,st)}
+  }
 })}
 function wallCSS(id,T){
-  if(id==='backroom')return`background:url(${tileBackroom()}) 0 0/${64*T}px ${56*T}px repeat,#D9CE7C`;
+  if(id==='backroom')return`background:url(${tileBackroom()}) 0 0/${66*T}px ${48*T}px repeat,#D9CE7C`;
   if(id==='paint')return`background:${S.deco.color.paint}`;
   if(id==='modern')return`background:url(${tileModern()}) left 0 bottom var(--floor,0px)/${8*T}px ${28*T}px repeat-x,#FBF6E9`;
   if(id==='merry')return`background:url(${tileMerry()}) 0 0/${26*T}px ${34*T}px repeat,#ECE5D4`;
@@ -2890,19 +2888,21 @@ function treeURL(){return artURL('xmastree7',29,35,()=>{
   G2.rect(20,31,4,3,'#A9DCC6');G2.rect(20,31,4,1,'#C7EBDB');G2.rect(21,31,1,3,'#E25B5B');G2.set(21,30,'#E25B5B');G2.set(22,30,'#E25B5B');G2.outline();
   return[T,D,Str,M,St,G1,G2];
 })}
-/* ---------- 쥐속방지턱 표지판 (21×36칸): 빨간 팔각판 + 하얀 테두리 + STOP + 회색 기둥 ---------- */
-function stopURL(){return artURL('stop2',21,36,()=>{
-  const A=pixArt(21,36),red='#D63A3A',red2='#B52A2A',wht='#FBF7EF';
-  for(let y=0;y<=20;y++){const ins=Math.max(0,6-y,y-14);for(let x=ins;x<=20-ins;x++)A.set(x,y,INK)}
-  for(let y=1;y<=19;y++){const ins=Math.max(0,6-y,y-14)+1;for(let x=ins;x<=20-ins;x++)A.set(x,y,wht)}
-  for(let y=2;y<=18;y++){const ins=Math.max(0,6-y,y-14)+2;for(let x=ins;x<=20-ins;x++)A.set(x,y,y>=15?red2:red)}
-  const G={S:["###","#..","###","..#","###"],T:["###",".#.",".#.",".#.",".#."],O:["###","#.#","#.#","#.#","###"],P:["###","#.#","###","#..","#.."]};
-  [...'STOP'].forEach((ch,k)=>G[ch].forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='#')A.set(3+k*4+i,8+j,wht)})));
-  A.set(5,4,'rgba(255,255,255,.55)');A.set(4,5,'rgba(255,255,255,.55)');   // 반짝
-  const B=pixArt(21,36);B.rect(9,21,3,14,'#9AA0A6');B.rect(9,21,1,14,'#C3C8CC');B.rect(11,21,1,14,'#7E848A');B.rect(7,34,7,2,'#6B6F74');B.outline();
+/* ---------- 쥐속방지턱 표지판: 반 칸(쥐 털 한 올) 단위로 그려요 · 32×76 → 16×38칸
+   빨간 팔각판(31) + 하얀 테두리 + STOP + 가늘고 긴 회색 기둥 ---------- */
+function stopURL(){return artURL('stop3',32,76,()=>{
+  const A=pixArt(32,76),red='#D63A3A',red2='#B52A2A',wht='#FBF7EF',N=30,cut=9;
+  const ins=y=>Math.max(0,cut-y,y-(N-cut));
+  for(let y=0;y<=N;y++)for(let x=ins(y);x<=N-ins(y);x++)A.set(x,y,INK);
+  for(let y=1;y<=N-1;y++)for(let x=ins(y)+1;x<=N-ins(y)-1;x++)A.set(x,y,wht);
+  for(let y=3;y<=N-3;y++)for(let x=Math.max(ins(y)+3,3);x<=N-Math.max(ins(y)+3,3);x++)A.set(x,y,y>=N-7?red2:red);
+  const G={S:["####","#...","####","...#","...#","####"],T:["####",".##.",".##.",".##.",".##.",".##."],O:["####","#..#","#..#","#..#","#..#","####"],P:["####","#..#","####","#...","#...","#..."]};
+  [...'STOP'].forEach((ch,k)=>G[ch].forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='#')A.set(6+k*5+i,12+j,wht)})));
+  A.set(8,5,'rgba(255,255,255,.6)');A.set(7,6,'rgba(255,255,255,.6)');A.set(6,7,'rgba(255,255,255,.6)');   // 반짝
+  const B=pixArt(32,76);B.rect(14,31,3,41,'#9AA0A6');B.rect(14,31,1,41,'#C3C8CC');B.rect(16,31,1,41,'#7E848A');B.rect(11,71,9,3,'#6B6F74');B.outline();
   return[B,A];
 })}
-const SPOT_OBJ={wheel:{url:()=>wheelURL(),w:28,h:33},xmastree:{url:()=>treeURL(),w:29,h:35},stop:{url:()=>stopURL(),w:21,h:36}};   // 쳇바퀴 자리에 놓는 물건
+const SPOT_OBJ={wheel:{url:()=>wheelURL(),w:28,h:33},xmastree:{url:()=>treeURL(),w:29,h:35},stop:{url:()=>stopURL(),w:16,h:38}};   // 쳇바퀴 자리에 놓는 물건
 
 /* ---------- 쳇바퀴 자리 물건 누르기: 운동 (쥐마다 하루 3번, 몸무게 -1g) ---------- */
 const GYM_PER_DAY=3;
