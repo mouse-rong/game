@@ -697,6 +697,11 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 const INK='#422F12';
 /* 패치노트 — 새 업데이트는 맨 위에 추가해요 (날짜: YYYY-MM-DD) */
 const PATCH_NOTES=[
+  {date:'2026-12-29',title:'나도 나도!',sections:[
+    ['🆕 새 기능',[
+      '한 마리를 들어 옮기면, 남은 쥐가 일어서서 손 쪽을 바라보고 멀어지면 쫄래쫄래 따라와요.',
+    ]],
+  ]},
   {date:'2026-12-16',title:'비밀번호 바꾸기',sections:[
     ['🆕 새 기능',[
       '설정 > 👤 계정에서 🔑 비밀번호를 바꿀 수 있어요. 지금 비밀번호를 알면 새 비밀번호로 바꿔요.',
@@ -826,7 +831,7 @@ const PATCH_NOTES=[
 ];
 const PATCH_SEEN_KEY='jwi-patch-seen';
 /* 배포 버전: 배포할 때마다 version.json과 같은 값으로 올려요. 다르면 '새 버전' 안내를 띄워요 */
-const APP_VERSION='202612160925';
+const APP_VERSION='202612291412';
 const SAVE_KEY='jwi-kiugi-proto-v1';
 const OWNER_GENDERS=['남성','여성','비공개'];
 const MOUSE_GENDERS=['수컷','암컷'];
@@ -1923,11 +1928,43 @@ function pickNext(r){
   r.sniffUntil=r.standUntil;r.until=r.standUntil;
   r.inner.classList.remove('rise');void r.inner.offsetWidth;r.inner.classList.add('rise');drawSprite(r);
 }
+/* 다른 쥐를 들어 옮기는 동안: 남은 쥐가 손(마우스) 쪽을 따라가며 일어서서 바라봐요 */
+function watchStep(r,H,dt,now){
+  const sc=pxScale,w=spriteW(r),cx=r.x+w/2,tx=H.hpx,near=Math.max(stageW()*.12,spriteW(H)*.55+w*.5),far=near+stageW()*.14;   // 바로 밑까진 안 오고 살짝 떨어져서 올려다봐요
+  if(r.state!=='watch'){   // 지켜보기 시작: 하던 걸 멈춰요
+    r.state='watch';r.goal=null;r.after=null;r.faceAs=null;r.wMove=false;
+    if(r.moving){r.moving=false;r.inner.classList.remove('walking');if(r.cv.ball)rollReset(r)}
+    r.pose='stand';r.standUntil=now+1e9;r.inner.classList.add('rise');drawSprite(r);
+    if(Math.random()<.5)setTimeout(()=>{if(r.state==='watch'){const l=pick(SQ_WATCH);squeak(l,r.i)}},250+Math.random()*500);
+  }
+  const d=tx-cx,nd=d>0?1:-1;
+  if(!r.wMove&&Math.abs(d)>far)r.wMove=true;                       // 멀어지면 쫄래쫄래 따라가요
+  if(r.wMove&&Math.abs(d)<near)r.wMove=false;
+  if(r.wMove){
+    const mx=nd*Math.min(Math.abs(d)-near+1,sc*(r.cv.ball?6:14)*dt),nx=clamp(r.x+mx,4,maxX(r));
+    if(nx===r.x){r.wMove=false}else{
+      let redraw=false;
+      if(!r.moving){r.moving=true;r.pose='lie';r.inner.classList.remove('rise');if(!r.cv.ball)r.inner.classList.add('walking');redraw=true}
+      if(r.cv.ball)rollBy(r,nx-r.x);r.x=nx;
+      if(nd!==r.dir){r.dir=nd;redraw=true}
+      redraw?drawSprite(r):placeSprite(r);return}
+  }
+  if(r.moving){r.moving=false;r.inner.classList.remove('walking');if(r.cv.ball)rollReset(r);r.pose='stand';r.standUntil=now+1e9;r.inner.classList.add('rise');drawSprite(r)}
+  if(Math.abs(d)>3*sc&&nd!==r.dir){r.dir=nd;drawSprite(r)}          // 손이 움직이는 쪽으로 고개를 돌려요
+}
+function endWatch(r,now){
+  r.state='idle';r.until=now+700+Math.random()*1200;r.standUntil=now+400;r.wMove=false;
+  if(r.moving){r.moving=false;r.inner.classList.remove('walking');if(r.cv.ball)rollReset(r)}
+}
+const SQ_WATCH=['찍? (어디 가?)','찍찍! (나도 나도!)','찍...? (어디 데려가요?)','킁킁... 찍? (나도 들어 줘요)','찍! (같이 가!)'];
 function stageStep(dt){
   const now=Date.now(),home=homeIdx();
   if(INT&&(!home.includes(INT.a)||!home.includes(INT.b)))endInteraction(true);
+  const H=home.map(i=>RT[i]).find(r=>r&&r.state==='held'&&r.hpx!=null);   // 지금 들려 있는 쥐
   for(const i of home){
     const r=RT[i];if(!r||r.x===null)continue;
+    if(H&&r!==H&&r.state!=='drop'&&!(INT&&(INT.a===i||INT.b===i))&&now>=r.anim.until){watchStep(r,H,dt,now);continue}
+    if(!H&&r.state==='watch'){endWatch(r,now);drawSprite(r)}
     if(r.state==='drop'){                               // 놓으면 바닥으로 톡
       r.vy+=pxScale*520*dt;r.hb-=r.vy*dt;
       const fl=G.B+r.y-(r.cv.padB||0)*pxScale;
