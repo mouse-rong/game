@@ -835,7 +835,7 @@ const PATCH_NOTES=[
 ];
 const PATCH_SEEN_KEY='jwi-patch-seen';
 /* 배포 버전: 배포할 때마다 version.json과 같은 값으로 올려요. 다르면 '새 버전' 안내를 띄워요 */
-const APP_VERSION='202612291431';
+const APP_VERSION='202612301228';
 const SAVE_KEY='jwi-kiugi-proto-v1';
 const OWNER_GENDERS=['남성','여성','비공개'];
 const MOUSE_GENDERS=['수컷','암컷'];
@@ -1247,14 +1247,13 @@ const ACC_ART={
     ["...p","..p.","..p.",".p..","p.pp","p..p",".pp."].forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o.push([i-3,j-1,c])}));
     return o})(),
   santa:(()=>{const M={k:'#000000',R:'#D93A3A',r:'#A82626',F:'#F6F2EA',f:'#D9D2C4',W:'#FFFFFF',w:'#E4DED2'},o=[];   // 산타 모자: 뒤로 늘어진 빨간 고깔 + 끝에 방울 + 하얀 털 테두리
-    const rows=[".kk.......",
-                "kWWkkk....",
-                "kWkRRRk...",
-                ".kRRRRRk..",
-                ".kRrRRRRk.",
-                ".kFFFFFFFk",
-                ".kfFfFFfFk"];   // 털 테두리 맨 아랫줄이 바로 머리 위에 닿아요
-    rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o.push([i-7,j-rows.length+1,M[c]])}));
+    const rows=[".kk.....",
+                "kWWkk...",
+                "kWkRRk..",
+                ".kRRRRk.",
+                ".kFFFFFk",
+                ".kfFfFFk"];   // 털 테두리 맨 아랫줄이 바로 머리 위에 닿아요
+    rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o.push([i-6,j-rows.length+1,M[c]])}));
     return o})(),
   santaTilt:(()=>{const M={k:'#000000',R:'#D93A3A',r:'#A82626',F:'#F6F2EA',f:'#D9D2C4',W:'#FFFFFF',w:'#E4DED2'},o=[];   // 들어 올렸을 때: 멋찍이 모자처럼 머리 쪽으로 기울여서
     const rows=["kkk......",   // 방울은 뒤쪽 위로, 하얀 털 테두리는 머리에 닿는 왼쪽 아래 비스듬한 가장자리
@@ -1405,7 +1404,7 @@ function buildMouse(o={}){
       if(id==='curl'&&!PZ.tailCut)return;                                                 // 공 쥐는 원래 꼬리가 말려 있어요
       if(HATS.includes(id)&&id!==hatId)return;                          // 모자는 하나만
       let p=HATS.includes(id)?hatP:at({ribbon:'T',scar:'S',glasses:'E',apple:'A',tang:'A',curl:PZ.curl?'T':'U'}[id]);if(!p)return;
-      if((id==='apple'||id==='tang')&&hatP)p=hatH?[hatP[0]-1,hatP[1]-4]:[hatP[0]-3,hatP[1]-(hatId==='santa'?4:4)];   // 모자 위에 얹는 자리
+      if((id==='apple'||id==='tang')&&hatP)p=hatH?[hatP[0]-1,hatP[1]-4]:[hatP[0]-3,hatP[1]-(hatId==='santa'?3:4)];   // 모자 위에 얹는 자리
       if(id==='tang'&&acc.includes('apple'))p=PZ.anc===ANC_HOLD?[p[0],p[1]-5]:[p[0]-5,p[1]];   // 사과랑 같이 쓰면 나란히 (들어 올렸을 땐 사과 위에 쌓아요)
       const art=HATS.includes(id)&&hatH?id+'Tilt':id==='curl'&&PZ.curl?PZ.curl:id;
       const px=ACC_ART[art].map(([dx,dy,...rest])=>[p[0]+dx,p[1]+dy,...rest]);
